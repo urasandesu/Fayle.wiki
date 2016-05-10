@@ -3750,7 +3750,11 @@ Z3 は、多くのソフトウェアのテスト、分析、検証用途で使�
 
 
 ## <a name="tutorials"> tutorials
-aiueo
+* [strategies](https://github.com/urasandesu/Fayle/wiki/ja$Z3$tutorial$strategies)
+* [fixedpoints](https://github.com/urasandesu/Fayle/wiki/ja$Z3$tutorial$fixedpoints)
+* [sequences](https://github.com/urasandesu/Fayle/wiki/ja$Z3$tutorial$sequences)
+* [guide](https://github.com/urasandesu/Fayle/wiki/ja$Z3$tutorial$guide)
+
 
 
 
