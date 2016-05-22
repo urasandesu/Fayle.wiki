@@ -99,10 +99,10 @@ CMD C:\> dot hoge.gv -Tpng -o hoge.png
 1. `ReadOnlyCollection<SsaBlock> SsaForm.Blocks` フィールドを順に処理。対象の `SsaBlock` オブジェクトに紐づく変換スタックがあれば Shallow Copy する。なければ変換スタックを作成する。
 2. `List<SsaBlock> SsaBlock.Successors` フィールドを順に処理。
 3. `SsaBlock` オブジェクト毎に項もしくはアサーションに変換。
-4. `SsaBlock` オブジェクトの最後の命令が終端命令もしくはブランチ命令であればアサーションに変換し、次の変換を変換スタックを 1 つ進めたところから行う（**NOTE:** <a name="br_taget" />ブランチ命令の飛び先に注意！次の `SsaBlock` に飛ぶのでなければ、not 条件で結合しないとそのフローにはならないぞい）。
+4. `SsaBlock` オブジェクトの最後の命令が終端命令もしくはブランチ命令であればアサーションに変換し、次の変換を変換スタックを 1 つ進めたところから行う（**NOTE:** <a name="br_taget" />ブランチ命令の飛び先に注意！次の `SsaBlock` に進むには、not 条件で結合しないとそのフローにはならないぞい）。
 5. `List<SsaBlock> SsaBlock.Successors` フィールドの要素（`SsaBlock` オブジェクト）をキーにそれまで作成した変換スタックにアクセスできるようにしておく。
 6. 全て処理が終わったら、作成が終わった変換スタックを一通り見て、次の変換を変換スタックを 1 つ進めたところから行えるものを抽出する（ここで、計算に不要な関数呼び出しは省く）。
-7. 分岐網羅のため、抽出したものの内、ブランチ命令で足したアサーション（つまり、最後のアサーション）を逆転させたものを追加する。
+7. 分岐を網羅するため、抽出した変換スタックにある `SsaBlock` オブジェクトが、他の変換スタックの `List<SsaBlock> SsaBlock.Predecessors` に含まれているかチェックする。含まれていれば何もしない；そうでなければ、ブランチ命令で足したアサーション（つまり、最後のアサーション）を逆転させたものを追加する。
 8. 各条件の充足可能性をチェックし、sat になるものだけを使う。
 
 上記 HiddenBug の結果の dot は以下のようになっている：
@@ -144,7 +144,7 @@ digraph G {
 node [fontsize = 16];
 // …略…
 0 -> 3 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null)))★
+            //   (assert (= v temp1))\r\n(assert (= temp1 null))★
 3 -> 4 [];  // (EntryPoint) : 
             //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
             //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))
@@ -153,7 +153,7 @@ node [fontsize = 16];
             //     (ret)
 4 -> 5 [];  // (EntryPoint) : 
             //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5)))★
+            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (<= temp4 temp5))★
 4 -> 2 [];  // (EntryPoint) : 
             //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
             //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(ExceptionalExit)
@@ -168,7 +168,7 @@ node [fontsize = 16];
 6 -> 7 [];  // (EntryPoint) : 
             //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
             //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (= temp8 temp9))★
+            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (not (= temp8 temp9)))★
 6 -> 2 [];  // (EntryPoint) : 
             //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
             //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
@@ -211,7 +211,7 @@ node [fontsize = 16];
 0 -> 3 [];
 ```lisp
 (assert (= v temp1))
-(assert (not (= temp1 null)))
+(assert (= temp1 null))
 ```
 
 4 -> 5 []; 
@@ -222,7 +222,7 @@ node [fontsize = 16];
 (assert (= temp3 (seq.len (value temp2))))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
-(assert (not (<= temp4 temp5)))
+(assert (<= temp4 temp5))
 ```
 
 6 -> 7 []; 
@@ -238,25 +238,18 @@ node [fontsize = 16];
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
 (assert (= temp9 (seq.unit 1234567890)))
-(assert (= temp8 temp9))
+(assert (not (= temp8 temp9)))
 ```
 
 んで、分岐網羅用の逆転追加：  
-NOT 0 -> 3 [];
+NOT 0 -> 3 []; 
 ```lisp
-(assert (= v temp1))
-(assert (= temp1 null))
+; NOT `0 -> 3 [];` は `4 -> 5 [];` に含まれてるので不要
 ```
 
 NOT 4 -> 5 []; 
 ```lisp
-(assert (= v temp1))
-(assert (not (= temp1 null)))
-(assert (= v temp2))
-(assert (= temp3 (seq.len (value temp2))))
-(assert (= temp3 temp4))
-(assert (= temp5 0))
-(assert (<= temp4 temp5))
+; `NOT 4 -> 5 [];` は `6 -> 7 [];` に含まれてるので不要
 ```
 
 NOT 6 -> 7 []; 
@@ -272,25 +265,15 @@ NOT 6 -> 7 [];
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
 (assert (= temp9 (seq.unit 1234567890)))
-(assert (not (= temp8 temp9)))
+(assert (= temp8 temp9))
 ```
 
-ぜーんぶまとめると、最終形は[こんな感じ](http://rise4fun.com/Z3/O036)になる：
+ぜーんぶまとめると、最終形は[こんな感じ](http://rise4fun.com/Z3/Z14m)になる：
 ```lisp
 (declare-datatypes () ((SystemInt32Array null (SystemInt32Array (pointer Int) (value (Seq Int))))))
 
 (push)
 (echo "0 -> 3 [];")
-(declare-const v SystemInt32Array)
-(declare-const temp1 SystemInt32Array)
-(assert (= v temp1))
-(assert (not (= temp1 null)))
-(check-sat)
-(get-model)
-(pop)
-
-(push)
-(echo "NOT 0 -> 3 [];")
 (declare-const v SystemInt32Array)
 (declare-const temp1 SystemInt32Array)
 (assert (= v temp1))
@@ -301,25 +284,6 @@ NOT 6 -> 7 [];
 
 (push)
 (echo "4 -> 5 [];")
-(declare-const v SystemInt32Array)
-(declare-const temp1 SystemInt32Array)
-(declare-const temp2 SystemInt32Array)
-(declare-const temp3 Int)
-(declare-const temp4 Int)
-(declare-const temp5 Int)
-(assert (= v temp1))
-(assert (not (= temp1 null)))
-(assert (= v temp2))
-(assert (= temp3 (seq.len (value temp2))))
-(assert (= temp3 temp4))
-(assert (= temp5 0))
-(assert (not (<= temp4 temp5)))
-(check-sat)
-(get-model)
-(pop)
-
-(push)
-(echo "NOT 4 -> 5 [];")
 (declare-const v SystemInt32Array)
 (declare-const temp1 SystemInt32Array)
 (declare-const temp2 SystemInt32Array)
@@ -360,7 +324,7 @@ NOT 6 -> 7 [];
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
 (assert (= temp9 (seq.unit 1234567890)))
-(assert (= temp8 temp9))
+(assert (not (= temp8 temp9)))
 (check-sat)
 (get-model)
 (pop)
@@ -388,7 +352,7 @@ NOT 6 -> 7 [];
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
 (assert (= temp9 (seq.unit 1234567890)))
-(assert (not (= temp8 temp9)))
+(assert (= temp8 temp9))
 (check-sat)
 (get-model)
 (pop)
@@ -399,35 +363,11 @@ NOT 6 -> 7 [];
 sat
 (model 
   (define-fun v () SystemInt32Array
-    (SystemInt32Array 0 (as seq.empty (Seq Int))))
-  (define-fun temp1 () SystemInt32Array
-    (SystemInt32Array 0 (as seq.empty (Seq Int))))
-)
-NOT 0 -> 3 [];
-sat
-(model 
-  (define-fun v () SystemInt32Array
     null)
   (define-fun temp1 () SystemInt32Array
     null)
 )
 4 -> 5 [];
-sat
-(model 
-  (define-fun v () SystemInt32Array
-    (SystemInt32Array 3 (seq.unit 5)))
-  (define-fun temp5 () Int
-    0)
-  (define-fun temp2 () SystemInt32Array
-    (SystemInt32Array 3 (seq.unit 5)))
-  (define-fun temp1 () SystemInt32Array
-    (SystemInt32Array 3 (seq.unit 5)))
-  (define-fun temp4 () Int
-    1)
-  (define-fun temp3 () Int
-    1)
-)
-NOT 4 -> 5 [];
 sat
 (model 
   (define-fun v () SystemInt32Array
@@ -444,30 +384,6 @@ sat
     0)
 )
 6 -> 7 [];
-sat
-(model 
-  (define-fun temp9 () (Seq Int)
-    (seq.unit 1234567890))
-  (define-fun temp2 () SystemInt32Array
-    (SystemInt32Array 7 (seq.unit 1234567890)))
-  (define-fun temp6 () SystemInt32Array
-    (SystemInt32Array 7 (seq.unit 1234567890)))
-  (define-fun temp8 () (Seq Int)
-    (seq.unit 1234567890))
-  (define-fun temp1 () SystemInt32Array
-    (SystemInt32Array 7 (seq.unit 1234567890)))
-  (define-fun temp4 () Int
-    1)
-  (define-fun temp7 () Int
-    0)
-  (define-fun v () SystemInt32Array
-    (SystemInt32Array 7 (seq.unit 1234567890)))
-  (define-fun temp5 () Int
-    0)
-  (define-fun temp3 () Int
-    1)
-)
-NOT 6 -> 7 [];
 sat
 (model 
   (define-fun temp9 () (Seq Int)
@@ -491,6 +407,30 @@ sat
   (define-fun temp3 () Int
     1)
 )
+NOT 6 -> 7 [];
+sat
+(model 
+  (define-fun temp9 () (Seq Int)
+    (seq.unit 1234567890))
+  (define-fun temp2 () SystemInt32Array
+    (SystemInt32Array 7 (seq.unit 1234567890)))
+  (define-fun temp6 () SystemInt32Array
+    (SystemInt32Array 7 (seq.unit 1234567890)))
+  (define-fun temp8 () (Seq Int)
+    (seq.unit 1234567890))
+  (define-fun temp1 () SystemInt32Array
+    (SystemInt32Array 7 (seq.unit 1234567890)))
+  (define-fun temp4 () Int
+    1)
+  (define-fun temp7 () Int
+    0)
+  (define-fun v () SystemInt32Array
+    (SystemInt32Array 7 (seq.unit 1234567890)))
+  (define-fun temp5 () Int
+    0)
+  (define-fun temp3 () Int
+    1)
+)
 ```
 
 `v` として得られたバリエーションだけ見ると以下の通り：
@@ -498,19 +438,9 @@ sat
 0 -> 3 [];
 (model 
   (define-fun v () SystemInt32Array
-    (SystemInt32Array 0 (as seq.empty (Seq Int))))
-)
-NOT 0 -> 3 [];
-(model 
-  (define-fun v () SystemInt32Array
     null)
 )
 4 -> 5 [];
-(model 
-  (define-fun v () SystemInt32Array
-    (SystemInt32Array 3 (seq.unit 5)))
-)
-NOT 4 -> 5 [];
 (model 
   (define-fun v () SystemInt32Array
     (SystemInt32Array 2 (as seq.empty (Seq Int))))
@@ -518,23 +448,15 @@ NOT 4 -> 5 [];
 6 -> 7 [];
 (model 
   (define-fun v () SystemInt32Array
-    (SystemInt32Array 7 (seq.unit 1234567890)))
+    (SystemInt32Array 5 (seq.unit 7)))
 )
 NOT 6 -> 7 [];
 (model 
   (define-fun v () SystemInt32Array
-    (SystemInt32Array 5 (seq.unit 7)))
+    (SystemInt32Array 7 (seq.unit 1234567890)))
 )
 ```
 
-んー、重複してる結果（ここだと、`0 -> 3 [];` と `NOT 4 -> 5 [];`、`4 -> 5 [];` と `NOT 6 -> 7 [];`）はどう除外するん？一度前の値で `define-const` して sat にできるかどうか調べるんかね :worried:
-* 元々欲しいって思ってたモデルは、`NOT 0 -> 3 [];`、`NOT 4 -> 5 [];`、`NOT 6 -> 7 [];`、`6 -> 7 [];` なんだよね。。。
+やったぜ :satisfied:
 
-[ブランチ命令の飛び先](#br_taget)、「次の `SsaBlock` が続いた時だけ反転」させればどう？
-* これで手に入るモデルは、`NOT 0 -> 3 [];`、`NOT 4 -> 5 [];`、`NOT 6 -> 7 [];`。
-* これはこれで有効そうだけど、それだけじゃ足りない。
-
-例えば、`NOT 4 -> 5 [];` は `0 -> 3 [];` 含んでるよ！っていうのがわかると良い。
-* `List<SsaBlock> SsaBlock.Predecessors` 辿るとわかりそう :satisfied:
-
-_2016/05/22 工事中_
+_2016/05/23 工事中_
