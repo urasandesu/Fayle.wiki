@@ -459,4 +459,204 @@ NOT 6 -> 7 [];
 
 やったぜ :satisfied:
 
-_2016/05/23 工事中_
+
+
+## ArrayIndexing
+[ArrayIndexing](http://www.pexforfun.com/default.aspx?language=CSharp&code=NQFFT8tqhEAQvPsVxZ5GEoQ9i6eQ5JKAICSHxcM427pNxhmZR1w37L9nFEMO3V1NFdVd0bMZ0Cw_0FhmcdveWTnrbR_Kmq7Fi5MjzdZ9ldkUO80KSkvvUTs7JAo%2fGbATPsiQxrflM_p4u2kSbMKphXxEAuB8UwPBLTsCuIeQJ25RVTjiAQmnfmzznU%2fqi7MzDM14viqaAlsjDl0cDnm5ae7o2Uit%2fz19cGuQSaFCytAsY2fTgx9SRypeKdQyXJ6sOfPq1WxisZsBifBWU%2fHpONAbGxKT_ruUrXX%2fBQ%3d%3d) のサンプル：
+```cs
+using System;
+using Microsoft.Pex.Framework;
+public class Program {
+  public static void Puzzle(int[] a, int i) {
+    try {
+      if (a[i] == 1 + a[i + 1])
+        throw new Exception("bug");
+    } finally {
+      string pc = PexSymbolicValue.GetPathConditionString();
+      Console.WriteLine(pc);
+    }
+  }
+}
+```
+
+| a  |  i          |  Output/Exception  |  Error Message                |                                                         | 
+|----|-------------|--------------------|-------------------------------|---------------------------------------------------------| 
+| NG |  null       |  0                 |  NullReferenceException       |  Object reference not set to an instance of an object.  | 
+| NG |  {}         |  0                 |  IndexOutOfRangeException     |  Index was outside the bounds of the array.             | 
+| NG |  {0}        |  0                 |  IndexOutOfRangeException     |  Index was outside the bounds of the array.             | 
+| OK |  {0, 0}     |  0                 | return a != (int[])null &&... |                                                         | 
+| NG |  {0, 1, 0}  |  1                 |  Exception                    |  bug                                                    | 
+
+SSA 形式はこう：
+```dot
+digraph G {
+node [fontsize = 16];
+0 [label="Block #0 (EntryPoint)",shape=box];
+1 [label="Block #1 (RegularExit)",shape=box];
+2 [label="Block #2 (ExceptionalExit)",shape=box];
+3 [label="Block #3 (Normal)\nIL_0000: temp1 = ldarg.0\nIL_0001: temp2 = ldarg.1\nIL_0002: temp3 = ldelem.i4(temp1, temp2)",shape=box];
+4 [label="Block #4 (Normal)\nIL_0003: temp4 = ldc.i4.1\nIL_0004: temp5 = ldarg.0\nIL_0005: temp6 = ldarg.1\nIL_0006: temp7 = ldc.i4.1\nIL_0007: temp8 = add(temp6, temp7)\nIL_0008: temp9 = ldelem.i4(temp5, temp8)",shape=box];
+5 [label="Block #5 (Normal)\nIL_0009: temp10 = add(temp4, temp9)\nIL_000a: bne.un.s IL_0017 (temp3, temp10)",shape=box];
+6 [label="Block #6 (Normal)\nIL_000c: temp11 = ldstr \"bug\" \nIL_0011: temp12 = newobj instance void [mscorlib]System.Exception::.ctor(string) (temp11)",shape=box];
+7 [label="Block #7 (Normal)\nIL_0016: throw(temp12)",shape=box];
+8 [label="Block #8 (Normal)\nIL_0017: ret",shape=box];
+0 -> 3 [];
+3 -> 4 [];
+3 -> 2 [];
+4 -> 5 [];
+4 -> 2 [];
+5 -> 6 [];
+5 -> 8 [];
+6 -> 7 [];
+6 -> 2 [];
+7 -> 2 [];
+8 -> 1 [];
+}
+```
+
+同じアルゴリズムで一気に[解いてみる](http://rise4fun.com/Z3/ntzRI)：
+```lisp
+(declare-datatypes () ((SystemInt32Array null (SystemInt32Array (pointer Int) (value (Seq Int))))))
+
+(push)
+(echo "4 -> 5 [];")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(declare-const temp9 Int)
+(declare-const temp10 Int)
+(assert (not (= a null)))  ; ??
+(assert (< 0 i))  ; ??
+(assert (< (+ i 1) (seq.len (value a))))  ; ??
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (= (seq.at (value temp5) temp8) (seq.unit temp9)))
+(assert (= (+ temp4 temp9) temp10))
+(assert (not (= temp3 temp10)))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "NOT 4 -> 5 [];")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(declare-const temp9 Int)
+(declare-const temp10 Int)
+(assert (not (= a null)))  ; ??
+(assert (< 0 i))  ; ??
+(assert (< (+ i 1) (seq.len (value a))))  ; ??
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (= (seq.at (value temp5) temp8) (seq.unit temp9)))
+(assert (= (+ temp4 temp9) temp10))
+(assert (= temp3 temp10))
+(check-sat)
+(get-model)
+(pop)
+```
+
+```lisp
+4 -> 5 [];
+sat
+(model 
+  (define-fun i () Int
+    2)
+  (define-fun temp6 () Int
+    2)
+  (define-fun temp9 () Int
+    (- 1))
+  (define-fun a () SystemInt32Array
+    (let ((a!1 (seq.++ (seq.unit 32)
+                   (seq.++ (seq.unit 9) (seq.++ (seq.unit (- 1)) (seq.unit 34))))))
+  (SystemInt32Array 19 (seq.++ (seq.unit 25) a!1))))
+  (define-fun temp8 () Int
+    3)
+  (define-fun temp4 () Int
+    1)
+  (define-fun temp1 () SystemInt32Array
+    (let ((a!1 (seq.++ (seq.unit 32)
+                   (seq.++ (seq.unit 9) (seq.++ (seq.unit (- 1)) (seq.unit 34))))))
+  (SystemInt32Array 19 (seq.++ (seq.unit 25) a!1))))
+  (define-fun temp2 () Int
+    2)
+  (define-fun temp7 () Int
+    1)
+  (define-fun temp10 () Int
+    0)
+  (define-fun temp5 () SystemInt32Array
+    (let ((a!1 (seq.++ (seq.unit 32)
+                   (seq.++ (seq.unit 9) (seq.++ (seq.unit (- 1)) (seq.unit 34))))))
+  (SystemInt32Array 19 (seq.++ (seq.unit 25) a!1))))
+  (define-fun temp3 () Int
+    9)
+)
+NOT 4 -> 5 [];
+sat
+(model 
+  (define-fun i () Int
+    2)
+  (define-fun temp6 () Int
+    2)
+  (define-fun temp9 () Int
+    4679)
+  (define-fun a () SystemInt32Array
+    (let ((a!1 (seq.++ (seq.unit 27)
+                   (seq.++ (seq.unit 4680)
+                           (seq.++ (seq.unit 4679) (seq.unit 29))))))
+  (SystemInt32Array 18 (seq.++ (seq.unit 23) a!1))))
+  (define-fun temp8 () Int
+    3)
+  (define-fun temp4 () Int
+    1)
+  (define-fun temp1 () SystemInt32Array
+    (let ((a!1 (seq.++ (seq.unit 27)
+                   (seq.++ (seq.unit 4680)
+                           (seq.++ (seq.unit 4679) (seq.unit 29))))))
+  (SystemInt32Array 18 (seq.++ (seq.unit 23) a!1))))
+  (define-fun temp2 () Int
+    2)
+  (define-fun temp7 () Int
+    1)
+  (define-fun temp10 () Int
+    4680)
+  (define-fun temp5 () SystemInt32Array
+    (let ((a!1 (seq.++ (seq.unit 27)
+                   (seq.++ (seq.unit 4680)
+                           (seq.++ (seq.unit 4679) (seq.unit 29))))))
+  (SystemInt32Array 18 (seq.++ (seq.unit 23) a!1))))
+  (define-fun temp3 () Int
+    4680)
+)
+```
+
+明らかにケースが足りない・・・。あと `??` でコメントした謎条件も必要・・・どして？ :sob:
+
+_2016/05/24 工事中_
