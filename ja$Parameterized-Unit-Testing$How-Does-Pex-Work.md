@@ -647,6 +647,381 @@ node [fontsize = 16];
 }
 ```
 
-再考したアルゴリズムを再適用中。。。
+アルゴリズムを適用した[結果をどどん](http://rise4fun.com/Z3/mslsF)：
+```lisp
+(declare-datatypes () ((SystemInt32Array null (SystemInt32Array (pointer Int) (value (Seq Int))))))
+
+(push)
+(echo "3 -> 2 [];(1)")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= null temp1))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "3 -> 2 [];(2)")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (not (= null temp1)))
+(assert (< temp2 0))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "3 -> 2 [];(3)")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (not (= null temp1)))
+(assert (not (< temp2 0)))
+(assert (<= (seq.len (value temp1)) temp2))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "4 -> 5 [];")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(declare-const temp9 Int)
+(declare-const temp10 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (not (= null temp1)))
+(assert (not (< temp2 0)))
+(assert (not (<= (seq.len (value temp1)) temp2)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (= (seq.at (value temp5) temp8) (seq.unit temp9)))
+(assert (not (= null temp5)))
+(assert (not (< temp8 0)))
+(assert (not (<= (seq.len (value temp5)) temp8)))
+(assert (= (+ temp4 temp9) temp10))
+(assert (not (= temp3 temp10)))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "4 -> 2 [];(1)")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (not (= null temp1)))
+(assert (not (< temp2 0)))
+(assert (not (<= (seq.len (value temp1)) temp2)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (= temp5 null))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "4 -> 2 [];(2)")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (not (= null temp1)))
+(assert (not (< temp2 0)))
+(assert (not (<= (seq.len (value temp1)) temp2)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (not (= temp5 null)))
+(assert (< temp8 0))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "4 -> 2 [];(3)")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (not (= null temp1)))
+(assert (not (< temp2 0)))
+(assert (not (<= (seq.len (value temp1)) temp2)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (not (= temp5 null)))
+(assert (not (< temp8 0)))
+(assert (<= (seq.len (value temp5)) temp8))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "NOT 4 -> 5 [];")
+(declare-const a SystemInt32Array)
+(declare-const i Int)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 Int)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 SystemInt32Array)
+(declare-const temp6 Int)
+(declare-const temp7 Int)
+(declare-const temp8 Int)
+(declare-const temp9 Int)
+(declare-const temp10 Int)
+(assert (= a temp1))
+(assert (= i temp2))
+(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
+(assert (not (= null temp1)))
+(assert (not (< temp2 0)))
+(assert (not (<= (seq.len (value temp1)) temp2)))
+(assert (= 1 temp4))
+(assert (= a temp5))
+(assert (= i temp6))
+(assert (= 1 temp7))
+(assert (= (+ temp6 temp7) temp8))
+(assert (= (seq.at (value temp5) temp8) (seq.unit temp9)))
+(assert (not (= null temp5)))
+(assert (not (< temp8 0)))
+(assert (not (<= (seq.len (value temp5)) temp8)))
+(assert (= (+ temp4 temp9) temp10))
+(assert (= temp3 temp10))
+(check-sat)
+(get-model)
+(pop)
+```
+
+```lisp
+3 -> 2 [];(1)
+sat
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun temp2 () Int
+    0)
+  (define-fun a () SystemInt32Array
+    null)
+  (define-fun temp1 () SystemInt32Array
+    null)
+)
+3 -> 2 [];(2)
+sat
+(model 
+  (define-fun i () Int
+    (- 1))
+  (define-fun temp2 () Int
+    (- 1))
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 0 (as seq.empty (Seq Int))))
+  (define-fun temp1 () SystemInt32Array
+    (SystemInt32Array 0 (as seq.empty (Seq Int))))
+)
+3 -> 2 [];(3)
+sat
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun temp2 () Int
+    0)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 2 (as seq.empty (Seq Int))))
+  (define-fun temp1 () SystemInt32Array
+    (SystemInt32Array 2 (as seq.empty (Seq Int))))
+)
+4 -> 5 [];
+sat
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun temp6 () Int
+    0)
+  (define-fun temp9 () Int
+    7719)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 15 (seq.++ (seq.unit 5) (seq.unit 7719))))
+  (define-fun temp8 () Int
+    1)
+  (define-fun temp4 () Int
+    1)
+  (define-fun temp1 () SystemInt32Array
+    (SystemInt32Array 15 (seq.++ (seq.unit 5) (seq.unit 7719))))
+  (define-fun temp2 () Int
+    0)
+  (define-fun temp7 () Int
+    1)
+  (define-fun temp10 () Int
+    7720)
+  (define-fun temp5 () SystemInt32Array
+    (SystemInt32Array 15 (seq.++ (seq.unit 5) (seq.unit 7719))))
+  (define-fun temp3 () Int
+    5)
+)
+4 -> 2 [];(1)
+unsat
+Z3(105, 10): ERROR: model is not available
+4 -> 2 [];(2)
+unsat
+Z3(134, 10): ERROR: model is not available
+4 -> 2 [];(3)
+sat
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun temp6 () Int
+    0)
+  (define-fun temp2 () Int
+    0)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 12 (seq.unit 3)))
+  (define-fun temp8 () Int
+    1)
+  (define-fun temp4 () Int
+    1)
+  (define-fun temp1 () SystemInt32Array
+    (SystemInt32Array 12 (seq.unit 3)))
+  (define-fun temp7 () Int
+    1)
+  (define-fun temp5 () SystemInt32Array
+    (SystemInt32Array 12 (seq.unit 3)))
+  (define-fun temp3 () Int
+    3)
+)
+NOT 4 -> 5 [];
+sat
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun temp6 () Int
+    0)
+  (define-fun temp9 () Int
+    2282)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 19 (seq.++ (seq.unit 2283) (seq.unit 2282))))
+  (define-fun temp8 () Int
+    1)
+  (define-fun temp4 () Int
+    1)
+  (define-fun temp1 () SystemInt32Array
+    (SystemInt32Array 19 (seq.++ (seq.unit 2283) (seq.unit 2282))))
+  (define-fun temp2 () Int
+    0)
+  (define-fun temp7 () Int
+    1)
+  (define-fun temp10 () Int
+    2283)
+  (define-fun temp5 () SystemInt32Array
+    (SystemInt32Array 19 (seq.++ (seq.unit 2283) (seq.unit 2282))))
+  (define-fun temp3 () Int
+    2283)
+)
+```
+
+`a`、`i` として得られたバリエーションだけ見ると以下の通り：
+```lisp
+3 -> 2 [];(1)
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun a () SystemInt32Array
+    null)
+)
+3 -> 2 [];(2)
+(model 
+  (define-fun i () Int
+    (- 1))
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 0 (as seq.empty (Seq Int))))
+)
+3 -> 2 [];(3)
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 2 (as seq.empty (Seq Int))))
+)
+4 -> 5 [];
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 15 (seq.++ (seq.unit 5) (seq.unit 7719))))
+)
+4 -> 2 [];(3)
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 12 (seq.unit 3)))
+)
+NOT 4 -> 5 [];
+(model 
+  (define-fun i () Int
+    0)
+  (define-fun a () SystemInt32Array
+    (SystemInt32Array 19 (seq.++ (seq.unit 2283) (seq.unit 2282))))
+)
+```
+
+Pex は負数の `IndexOutOfRangeException` 計算してないっぽい？まあ、とりあえず全パスは通せたぞい :satisfied:
 
 _2016/05/25 工事中_
