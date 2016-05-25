@@ -99,11 +99,14 @@ CMD C:\> dot hoge.gv -Tpng -o hoge.png
 1. `ReadOnlyCollection<SsaBlock> SsaForm.Blocks` フィールドを順に処理。対象の `SsaBlock` オブジェクトに紐づく変換スタックがあれば Shallow Copy する。なければ変換スタックを作成する。
 2. `List<SsaBlock> SsaBlock.Successors` フィールドを順に処理。
 3. `SsaBlock` オブジェクト毎に項もしくはアサーションに変換。
-4. `SsaBlock` オブジェクトの最後の命令が終端命令もしくはブランチ命令であればアサーションに変換し、次の変換を変換スタックを 1 つ進めたところから行う（**NOTE:** <a name="br_taget" />ブランチ命令の飛び先に注意！次の `SsaBlock` に進むには、not 条件で結合しないとそのフローにはならないぞい）。
-5. `List<SsaBlock> SsaBlock.Successors` フィールドの要素（`SsaBlock` オブジェクト）をキーにそれまで作成した変換スタックにアクセスできるようにしておく。
-6. 全て処理が終わったら、作成が終わった変換スタックを一通り見て、次の変換を変換スタックを 1 つ進めたところから行えるものを抽出する（ここで、計算に不要な関数呼び出しは省く）。
-7. 分岐を網羅するため、抽出した変換スタックにある `SsaBlock` オブジェクトが、他の変換スタックの `List<SsaBlock> SsaBlock.Predecessors` に含まれているかチェックする。含まれていれば何もしない；そうでなければ、ブランチ命令で足したアサーション（つまり、最後のアサーション）を逆転させたものを追加する。
-8. 各条件の充足可能性をチェックし、sat になるものだけを使う。
+4. `SsaBlock` オブジェクトの最後の命令が終端命令もしくはブランチ命令であれば、アサーションに変換し、次の変換を変換スタックを 1 つ進めたところから行う（**NOTE:** <a name="br_taget" />ブランチ命令の飛び先に注意！次の `SsaBlock` に進むには、not 条件で結合しないとそのフローにはならないぞい）。
+5. `SsaBlock` オブジェクトが `(ExceptionalExit)` だったら、
+  1. `List<SsaBlock> SsaBlock.Predecessors` に 4. の `SsaBlock` オブジェクトが含まれていたら、そちらの変換スタックにそうならないためのアサーションを追加する。
+  2. 3 で追加したアサーションの内、例外が発生する IL で追加したアサーションを、そうなるアサーションに入れ替える（IL によっては条件によって複数の例外が発生するため、それを網羅するように）。
+6. `List<SsaBlock> SsaBlock.Successors` フィールドの要素（`SsaBlock` オブジェクト）をキーにそれまで作成した変換スタックにアクセスできるようにしておく。
+7. 全て処理が終わったら、作成が終わった変換スタックを一通り見て、次の変換を変換スタックを 1 つ進めたところから行えるものと、例外が発生するものを抽出する（ここで、計算に不要な関数呼び出しは省く）。
+8. 分岐を網羅するため、抽出した変換スタックにある `SsaBlock` オブジェクトが、他の変換スタックの `List<SsaBlock> SsaBlock.Predecessors` に含まれているかチェックする。含まれていれば何もしない；そうでなければ、ブランチ命令で足したアサーション（つまり、最後のアサーション）を逆転させたものを追加する。
+9. 各条件の充足可能性をチェックし、sat になるものだけを使う。
 
 上記 HiddenBug の結果の dot は以下のようになっている：
 ```dot
@@ -144,64 +147,68 @@ digraph G {
 node [fontsize = 16];
 // …略…
 0 -> 3 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (= temp1 null))★
+            //   (assert (= v temp1))\n(assert (= temp1 null))★
 3 -> 4 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))
 3 -> 10 []; // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
             //     (ret)
 4 -> 5 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (<= temp4 temp5))★
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (<= temp4 temp5))★
 4 -> 2 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(ExceptionalExit)
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp2 null))\n(ExceptionalExit)★
 5 -> 6 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))
 5 -> 10 []; // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
             //       (ret)
 6 -> 7 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (not (= temp8 temp9)))★
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))\n(assert (not (= temp6 null)))\n(assert (< temp7 (seq.len (value temp6))))\n(assert (= temp9 (seq.unit 1234567890)))\n(assert (not (= temp8 temp9)))★
 6 -> 2 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(ExceptionalExit)
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= temp6 null))\n(ExceptionalExit)★
+            // (EntryPoint) : 
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (not (= temp6 null)))\n(assert (not (< temp7 (seq.len (value temp6)))))\n(ExceptionalExit)★
 7 -> 8 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (= temp8 temp9)) : 
-            //         (assert (= temp10 "hidden bug"))\r\n(assert (= (newobj SystemException temp10) temp11))
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))\n(assert (not (= temp6 null)))\n(< temp7 (seq.len (value temp6)))\n(assert (= temp9 (seq.unit 1234567890)))\n(assert (= temp8 temp9)) : 
+            //         (assert (= temp10 "hidden bug"))\n(assert (= (newobj SystemException temp10) temp11))
 7 -> 10 []; // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (= temp8 temp9)) : 
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))\n(assert (not (= temp6 null)))\n(< temp7 (seq.len (value temp6)))\n(assert (= temp9 (seq.unit 1234567890)))\n(assert (= temp8 temp9)) : 
             //         (ret)
 8 -> 9 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (= temp8 temp9)) : 
-            //         (assert (= temp10 "hidden bug"))\r\n(assert (= (newobj SystemException temp10) temp11))\r\n(throw temp11)
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))\n(assert (not (= temp6 null)))\n(< temp7 (seq.len (value temp6)))\n(assert (= temp9 (seq.unit 1234567890)))\n(assert (= temp8 temp9)) : 
+            //         (assert (= temp10 "hidden bug"))\n(assert (= (newobj SystemException temp10) temp11))\n(throw temp11)
 8 -> 2 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (= temp8 temp9)) : 
-            //         (assert (= temp10 "hidden bug"))\r\n(assert (= (newobj SystemException temp10) temp11))\r\n(ExceptionalExit)
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))\n(assert (not (= temp6 null)))\n(< temp7 (seq.len (value temp6)))\n(assert (= temp9 (seq.unit 1234567890)))\n(assert (= temp8 temp9)) : 
+            //         (assert (= temp10 "hidden bug"))\n(assert (= (newobj SystemException temp10) temp11))\n(ExceptionalExit)
 9 -> 2 [];  // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (assert (= v temp6))\r\n(assert (= temp7 0))\r\n(assert (= (seq.at (value temp6) temp7) temp8))\r\n(assert (= temp9 (seq.unit 1234567890)))\r\n(assert (= temp8 temp9)) : 
-            //         (assert (= temp10 "hidden bug"))\r\n(assert (= (newobj SystemException temp10) temp11))\r\n(throw temp11)\r\n(ExceptionalExit)
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (assert (= v temp6))\n(assert (= temp7 0))\n(assert (= (seq.at (value temp6) temp7) temp8))\n(assert (not (= temp6 null)))\n(< temp7 (seq.len (value temp6)))\n(assert (= temp9 (seq.unit 1234567890)))\n(assert (= temp8 temp9)) : 
+            //         (assert (= temp10 "hidden bug"))\n(assert (= (newobj SystemException temp10) temp11))\n(throw temp11)\n(ExceptionalExit)
 10 -> 1 []; // (EntryPoint) : 
-            //   (assert (= v temp1))\r\n(assert (not (= temp1 null))) : 
-            //     (assert (= v temp2))\r\n(assert (= temp3 (seq.len (value temp2))))\r\n(assert (= temp3 temp4))\r\n(assert (= temp5 0))\r\n(assert (not (<= temp4 temp5))) : 
-            //       (ret)\r\n(RegularExit)
+            //   (assert (= v temp1))\n(assert (not (= temp1 null))) : 
+            //     (assert (= v temp2))\n(assert (= temp3 (seq.len (value temp2))))\n(assert (not (= temp2 null)))\n(assert (= temp3 temp4))\n(assert (= temp5 0))\n(assert (not (<= temp4 temp5))) : 
+            //       (ret)\n(RegularExit)
 }
 ```
 
@@ -220,9 +227,18 @@ node [fontsize = 16];
 (assert (not (= temp1 null)))
 (assert (= v temp2))
 (assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
 (assert (<= temp4 temp5))
+```
+
+4 -> 2 []; 
+```lisp
+(assert (= v temp1))
+(assert (not (= temp1 null)))
+(assert (= v temp2))
+(assert (= temp2 null))
 ```
 
 6 -> 7 []; 
@@ -231,14 +247,48 @@ node [fontsize = 16];
 (assert (not (= temp1 null)))
 (assert (= v temp2))
 (assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
 (assert (not (<= temp4 temp5)))
 (assert (= v temp6))
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
+(assert (not (= temp6 null)))
+(assert (< temp7 (seq.len (value temp6))))
 (assert (= temp9 (seq.unit 1234567890)))
 (assert (not (= temp8 temp9)))
+```
+
+6 -> 2 [];(1) 
+```lisp
+(assert (= v temp1))
+(assert (not (= temp1 null)))
+(assert (= v temp2))
+(assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
+(assert (= temp3 temp4))
+(assert (= temp5 0))
+(assert (not (<= temp4 temp5)))
+(assert (= v temp6))
+(assert (= temp7 0))
+(assert (= temp6 null))
+```
+
+6 -> 2 [];(2) 
+```lisp
+(assert (= v temp1))
+(assert (not (= temp1 null)))
+(assert (= v temp2))
+(assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
+(assert (= temp3 temp4))
+(assert (= temp5 0))
+(assert (not (<= temp4 temp5)))
+(assert (= v temp6))
+(assert (= temp7 0))
+(assert (not (= temp6 null)))
+(assert (not (< temp7 (seq.len (value temp6)))))
 ```
 
 んで、分岐網羅用の逆転追加：  
@@ -258,17 +308,20 @@ NOT 6 -> 7 [];
 (assert (not (= temp1 null)))
 (assert (= v temp2))
 (assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
 (assert (not (<= temp4 temp5)))
 (assert (= v temp6))
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
+(assert (not (= temp6 null)))
+(assert (< temp7 (seq.len (value temp6))))
 (assert (= temp9 (seq.unit 1234567890)))
 (assert (= temp8 temp9))
 ```
 
-ぜーんぶまとめると、最終形は[こんな感じ](http://rise4fun.com/Z3/Z14m)になる：
+ぜーんぶまとめると、最終形は[こんな感じ](http://rise4fun.com/Z3/6UBg)になる：
 ```lisp
 (declare-datatypes () ((SystemInt32Array null (SystemInt32Array (pointer Int) (value (Seq Int))))))
 
@@ -294,9 +347,23 @@ NOT 6 -> 7 [];
 (assert (not (= temp1 null)))
 (assert (= v temp2))
 (assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
 (assert (<= temp4 temp5))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "4 -> 2 [];")
+(declare-const v SystemInt32Array)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 SystemInt32Array)
+(assert (= v temp1))
+(assert (not (= temp1 null)))
+(assert (= v temp2))
+(assert (= temp2 null))
 (check-sat)
 (get-model)
 (pop)
@@ -317,14 +384,68 @@ NOT 6 -> 7 [];
 (assert (not (= temp1 null)))
 (assert (= v temp2))
 (assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
 (assert (not (<= temp4 temp5)))
 (assert (= v temp6))
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
+(assert (not (= temp6 null)))
+(assert (< temp7 (seq.len (value temp6))))
 (assert (= temp9 (seq.unit 1234567890)))
 (assert (not (= temp8 temp9)))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "6 -> 2 [];(1)")
+(declare-const v SystemInt32Array)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 SystemInt32Array)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 Int)
+(declare-const temp6 SystemInt32Array)
+(declare-const temp7 Int)
+(assert (= v temp1))
+(assert (not (= temp1 null)))
+(assert (= v temp2))
+(assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
+(assert (= temp3 temp4))
+(assert (= temp5 0))
+(assert (not (<= temp4 temp5)))
+(assert (= v temp6))
+(assert (= temp7 0))
+(assert (= temp6 null))
+(check-sat)
+(get-model)
+(pop)
+
+(push)
+(echo "6 -> 2 [];(2)")
+(declare-const v SystemInt32Array)
+(declare-const temp1 SystemInt32Array)
+(declare-const temp2 SystemInt32Array)
+(declare-const temp3 Int)
+(declare-const temp4 Int)
+(declare-const temp5 Int)
+(declare-const temp6 SystemInt32Array)
+(declare-const temp7 Int)
+(assert (= v temp1))
+(assert (not (= temp1 null)))
+(assert (= v temp2))
+(assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
+(assert (= temp3 temp4))
+(assert (= temp5 0))
+(assert (not (<= temp4 temp5)))
+(assert (= v temp6))
+(assert (= temp7 0))
+(assert (not (= temp6 null)))
+(assert (not (< temp7 (seq.len (value temp6)))))
 (check-sat)
 (get-model)
 (pop)
@@ -345,12 +466,15 @@ NOT 6 -> 7 [];
 (assert (not (= temp1 null)))
 (assert (= v temp2))
 (assert (= temp3 (seq.len (value temp2))))
+(assert (not (= temp2 null)))
 (assert (= temp3 temp4))
 (assert (= temp5 0))
 (assert (not (<= temp4 temp5)))
 (assert (= v temp6))
 (assert (= temp7 0))
 (assert (= (seq.at (value temp6) temp7) temp8))
+(assert (not (= temp6 null)))
+(assert (< temp7 (seq.len (value temp6))))
 (assert (= temp9 (seq.unit 1234567890)))
 (assert (= temp8 temp9))
 (check-sat)
@@ -383,6 +507,9 @@ sat
   (define-fun temp3 () Int
     0)
 )
+4 -> 2 [];
+unsat
+Z3(43, 10): ERROR: model is not available
 6 -> 7 [];
 sat
 (model 
@@ -407,6 +534,12 @@ sat
   (define-fun temp3 () Int
     1)
 )
+6 -> 2 [];(1)
+unsat
+Z3(99, 10): ERROR: model is not available
+6 -> 2 [];(2)
+unsat
+Z3(125, 10): ERROR: model is not available
 NOT 6 -> 7 [];
 sat
 (model 
@@ -514,149 +647,6 @@ node [fontsize = 16];
 }
 ```
 
-同じアルゴリズムで一気に[解いてみる](http://rise4fun.com/Z3/ntzRI)：
-```lisp
-(declare-datatypes () ((SystemInt32Array null (SystemInt32Array (pointer Int) (value (Seq Int))))))
+再考したアルゴリズムを再適用中。。。
 
-(push)
-(echo "4 -> 5 [];")
-(declare-const a SystemInt32Array)
-(declare-const i Int)
-(declare-const temp1 SystemInt32Array)
-(declare-const temp2 Int)
-(declare-const temp3 Int)
-(declare-const temp4 Int)
-(declare-const temp5 SystemInt32Array)
-(declare-const temp6 Int)
-(declare-const temp7 Int)
-(declare-const temp8 Int)
-(declare-const temp9 Int)
-(declare-const temp10 Int)
-(assert (not (= a null)))  ; ??
-(assert (< 0 i))  ; ??
-(assert (< (+ i 1) (seq.len (value a))))  ; ??
-(assert (= a temp1))
-(assert (= i temp2))
-(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
-(assert (= 1 temp4))
-(assert (= a temp5))
-(assert (= i temp6))
-(assert (= 1 temp7))
-(assert (= (+ temp6 temp7) temp8))
-(assert (= (seq.at (value temp5) temp8) (seq.unit temp9)))
-(assert (= (+ temp4 temp9) temp10))
-(assert (not (= temp3 temp10)))
-(check-sat)
-(get-model)
-(pop)
-
-(push)
-(echo "NOT 4 -> 5 [];")
-(declare-const a SystemInt32Array)
-(declare-const i Int)
-(declare-const temp1 SystemInt32Array)
-(declare-const temp2 Int)
-(declare-const temp3 Int)
-(declare-const temp4 Int)
-(declare-const temp5 SystemInt32Array)
-(declare-const temp6 Int)
-(declare-const temp7 Int)
-(declare-const temp8 Int)
-(declare-const temp9 Int)
-(declare-const temp10 Int)
-(assert (not (= a null)))  ; ??
-(assert (< 0 i))  ; ??
-(assert (< (+ i 1) (seq.len (value a))))  ; ??
-(assert (= a temp1))
-(assert (= i temp2))
-(assert (= (seq.at (value temp1) temp2) (seq.unit temp3)))
-(assert (= 1 temp4))
-(assert (= a temp5))
-(assert (= i temp6))
-(assert (= 1 temp7))
-(assert (= (+ temp6 temp7) temp8))
-(assert (= (seq.at (value temp5) temp8) (seq.unit temp9)))
-(assert (= (+ temp4 temp9) temp10))
-(assert (= temp3 temp10))
-(check-sat)
-(get-model)
-(pop)
-```
-
-```lisp
-4 -> 5 [];
-sat
-(model 
-  (define-fun i () Int
-    2)
-  (define-fun temp6 () Int
-    2)
-  (define-fun temp9 () Int
-    (- 1))
-  (define-fun a () SystemInt32Array
-    (let ((a!1 (seq.++ (seq.unit 32)
-                   (seq.++ (seq.unit 9) (seq.++ (seq.unit (- 1)) (seq.unit 34))))))
-  (SystemInt32Array 19 (seq.++ (seq.unit 25) a!1))))
-  (define-fun temp8 () Int
-    3)
-  (define-fun temp4 () Int
-    1)
-  (define-fun temp1 () SystemInt32Array
-    (let ((a!1 (seq.++ (seq.unit 32)
-                   (seq.++ (seq.unit 9) (seq.++ (seq.unit (- 1)) (seq.unit 34))))))
-  (SystemInt32Array 19 (seq.++ (seq.unit 25) a!1))))
-  (define-fun temp2 () Int
-    2)
-  (define-fun temp7 () Int
-    1)
-  (define-fun temp10 () Int
-    0)
-  (define-fun temp5 () SystemInt32Array
-    (let ((a!1 (seq.++ (seq.unit 32)
-                   (seq.++ (seq.unit 9) (seq.++ (seq.unit (- 1)) (seq.unit 34))))))
-  (SystemInt32Array 19 (seq.++ (seq.unit 25) a!1))))
-  (define-fun temp3 () Int
-    9)
-)
-NOT 4 -> 5 [];
-sat
-(model 
-  (define-fun i () Int
-    2)
-  (define-fun temp6 () Int
-    2)
-  (define-fun temp9 () Int
-    4679)
-  (define-fun a () SystemInt32Array
-    (let ((a!1 (seq.++ (seq.unit 27)
-                   (seq.++ (seq.unit 4680)
-                           (seq.++ (seq.unit 4679) (seq.unit 29))))))
-  (SystemInt32Array 18 (seq.++ (seq.unit 23) a!1))))
-  (define-fun temp8 () Int
-    3)
-  (define-fun temp4 () Int
-    1)
-  (define-fun temp1 () SystemInt32Array
-    (let ((a!1 (seq.++ (seq.unit 27)
-                   (seq.++ (seq.unit 4680)
-                           (seq.++ (seq.unit 4679) (seq.unit 29))))))
-  (SystemInt32Array 18 (seq.++ (seq.unit 23) a!1))))
-  (define-fun temp2 () Int
-    2)
-  (define-fun temp7 () Int
-    1)
-  (define-fun temp10 () Int
-    4680)
-  (define-fun temp5 () SystemInt32Array
-    (let ((a!1 (seq.++ (seq.unit 27)
-                   (seq.++ (seq.unit 4680)
-                           (seq.++ (seq.unit 4679) (seq.unit 29))))))
-  (SystemInt32Array 18 (seq.++ (seq.unit 23) a!1))))
-  (define-fun temp3 () Int
-    4680)
-)
-```
-
-明らかにケースが足りない・・・。あと `??` でコメントした謎条件も必要・・・どして？ :sob:
-
-_2016/05/24 工事中_
+_2016/05/25 工事中_
