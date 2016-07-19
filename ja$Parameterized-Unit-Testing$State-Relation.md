@@ -275,6 +275,126 @@ public class Program {
 ; )
 ```
 
+もうちょっと機械的にできない？SSA 形式はこう：
+```dot
+digraph G {
+node [fontsize = 16];
+0 [label="Block #0 (EntryPoint)",shape=box];
+1 [label="Block #1 (RegularExit)",shape=box];
+2 [label="Block #2 (ExceptionalExit)",shape=box];
+3 [label="Block #3 (Normal)\nIL_0000: temp1 = newobj instance void HowDoesPexWork.StateRelation3/MyInteger::.ctor() ",shape=box];
+4 [label="Block #4 (Normal)\nIL_0005: stloc.0(temp1)\nIL_0006: temp2 = ldloc.0\nIL_0007: temp3 = ldarg.0\nIL_0008: callvirt instance void HowDoesPexWork.StateRelation3/MyInteger::Set(int32) (temp2, temp3)",shape=box];
+5 [label="Block #5 (Normal)\nIL_000d: temp4 = ldloc.0\nIL_000e: temp5 = ldc.i4.5\nIL_000f: temp6 = callvirt instance bool HowDoesPexWork.StateRelation3/MyInteger::IsLessThanOrEqualTo(int32) (temp4, temp5)",shape=box];
+6 [label="Block #6 (Normal)\nIL_0014: brfalse.s IL_0021 (temp6)",shape=box];
+7 [label="Block #7 (Normal)\nIL_0016: temp7 = ldstr \"related!\" \nIL_001b: temp8 = newobj instance void [mscorlib]System.Exception::.ctor(string) (temp7)",shape=box];
+8 [label="Block #8 (Normal)\nIL_0020: throw(temp8)",shape=box];
+9 [label="Block #9 (Normal)\nIL_0021: ret",shape=box];
+0 -> 3 [];
+3 -> 4 [];
+3 -> 2 [];
+4 -> 5 [];
+4 -> 2 [];
+5 -> 6 [];
+5 -> 2 [];
+6 -> 7 [];
+6 -> 9 [];
+7 -> 8 [];
+7 -> 2 [];
+8 -> 2 [];
+9 -> 1 [];
+}
+```
 
+ポイントだけエンコード。`3 -> 4 [];`、`4 -> 5 [];` は、
+```lisp
+(assert (= loc_0 temp1))
+(assert (= temp2 loc_0))
+(assert (= temp3 arg_0))
+★UnknownMethod：callvirt instance void HowDoesPexWork.StateRelation3/MyInteger::Set(int32) (temp2, temp3)★
+(assert (= temp4 loc_0))
+(assert (= temp5 5))
+(assert (= temp6 ★UnknownMethod：callvirt instance bool HowDoesPexWork.StateRelation3/MyInteger::IsLessThanOrEqualTo(int32) (temp4, temp5)★))
+```
+
+`MyInteger::Set(int32)` の SSA 形式はこう：
+```dot
+digraph G {
+node [fontsize = 16];
+0 [label="Block #0 (EntryPoint)",shape=box];
+1 [label="Block #1 (RegularExit)",shape=box];
+2 [label="Block #2 (ExceptionalExit)",shape=box];
+3 [label="Block #3 (Normal)\nIL_0000: temp1 = ldarg.0\nIL_0001: temp2 = ldarg.1\nIL_0002: stfld int32 HowDoesPexWork.StateRelation3/MyInteger::m_value (temp1, temp2)",shape=box];
+4 [label="Block #4 (Normal)\nIL_0007: ret",shape=box];
+0 -> 3 [];
+3 -> 4 [];
+3 -> 2 [];
+4 -> 1 [];
+}
+```
+
+これもポイントだけエンコード。`0 -> 3 [];`、`3 -> 4 [];` は、
+```lisp
+(assert (= temp1 arg_0))
+(assert (= temp2 arg_1))
+(assert (= this0 (MyInteger (pointer temp1) temp2)))
+; (ret)
+```
+`stfld` の振る舞いを表現するために `thisX` を導入。
+
+`MyInteger::IsLessThanOrEqualTo(int32)` の SSA 形式はこう：
+```dot
+digraph G {
+node [fontsize = 16];
+0 [label="Block #0 (EntryPoint)",shape=box];
+1 [label="Block #1 (RegularExit)",shape=box];
+2 [label="Block #2 (ExceptionalExit)",shape=box];
+3 [label="Block #3 (Normal)\nIL_0000: temp1 = ldarg.0\nIL_0001: temp2 = ldfld int32 HowDoesPexWork.StateRelation3/MyInteger::m_value (temp1)",shape=box];
+4 [label="Block #4 (Normal)\nIL_0006: temp3 = ldarg.1\nIL_0007: temp4 = cgt(temp2, temp3)\nIL_0009: temp5 = ldc.i4.0\nIL_000a: temp6 = ceq(temp4, temp5)\nIL_000c: ret(temp6)",shape=box];
+0 -> 3 [];
+3 -> 4 [];
+3 -> 2 [];
+4 -> 1 [];
+}
+```
+
+ポイントだけエンコード。`0 -> 3 [];`、`3 -> 4 [];` は、
+```lisp
+(assert (= temp1 arg_0))
+(assert (= temp2 (m_value temp1)))
+(assert (= temp3 arg_1))
+(assert (= temp4 (< temp2 temp3)))
+(assert (= temp5 0))
+(assert (= temp6 (= temp4 temp5)))
+; (ret temp6)
+```
+戻り値がどの `SsaVariable` に入ってるかは、I/F として持ってたほうが良さそう。
+
+んで、`UnknownMethod` をマージ：
+```lisp
+(assert (= loc_0 temp1))
+(assert (= temp2 loc_0))
+(assert (= temp3 arg_0))
+; MyInteger::Set(int32)
+(assert (= MyInteger_Set_arg_0 temp2))
+(assert (= MyInteger_Set_arg_1 temp3))
+(assert (= MyInteger_Set_temp1 MyInteger_Set_arg_0))
+(assert (= MyInteger_Set_temp2 MyInteger_Set_arg_1))
+(assert (= MyInteger_Set_this0 (MyInteger (pointer MyInteger_Set_temp1) MyInteger_Set_temp2)))
+(assert (= temp4 MyInteger_Set_this0))
+(assert (= temp5 5))
+; MyInteger::IsLessThanOrEqualTo(int32)
+(assert (= MyInteger_IsLessThanOrEqualTo_temp1 MyInteger_IsLessThanOrEqualTo_arg_0))
+(assert (= MyInteger_IsLessThanOrEqualTo_temp2 (m_value MyInteger_IsLessThanOrEqualTo_temp1)))
+(assert (= MyInteger_IsLessThanOrEqualTo_temp3 MyInteger_IsLessThanOrEqualTo_arg_1))
+(assert (= MyInteger_IsLessThanOrEqualTo_temp4 (< MyInteger_IsLessThanOrEqualTo_temp2 MyInteger_IsLessThanOrEqualTo_temp3)))
+(assert (= MyInteger_IsLessThanOrEqualTo_temp5 0))
+(assert (= MyInteger_IsLessThanOrEqualTo_temp6 (= MyInteger_IsLessThanOrEqualTo_temp4 MyInteger_IsLessThanOrEqualTo_temp5)))
+(assert (= temp6 MyInteger_IsLessThanOrEqualTo_temp6))
+```
+
+* `UnknownMethod` をマージする際、各識別子にスコープ名を付ける。
+* 引数は単純に `assert` で接続。引数も I/F として持ってたほうが良さそう。
+* this として渡されたスタック変数（この場合 temp2）の出元が現れたときに置き換える（この場合 loc_0）。
+* 戻り値は単純に `assert` で接続。戻り値も I/F として持ってたほうが良さそう。
 
 _2016/07/18 工事中_
