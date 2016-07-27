@@ -181,8 +181,8 @@ node [fontsize = 16];
 * 引数や変数を表す Datatypes に、この `Type` の値を持つ関数を追加（`typeObject` とか `typeHoge` とか）
 * ポインタを表す `Int` の値を持つ関数を追加（`pointerObject` とか `pointerHoge` とか）。ポインタが 0 になることで `null` を表す。今まで使ってた `null` は煩雑になるので廃止。
 * `as` は『「型が等しい」かつ「ポインタが等しい」』って制約にエンコード。
-* `as` は [Predecessors](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Blocks/SmtBlock.cs#L62) として辿ることができる通常命令として扱う。さらに、『「型が等しい」かつ「ポインタが等しい」』と『Not「型が等しい」かつ Not「ポインタが等しい」』の両方の命令を生成し、これらを区別するようにする。【設計メモ】識別子を [ScopedObject](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Instructions/SmtDeclarationGroup.cs#L53) として扱うと良さげ？
+* 加えて、`as` は [Predecessors](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Blocks/SmtBlock.cs#L62) として辿ることができる通常命令として扱う。
+* さらに、『「型が等しい」かつ「ポインタが等しい」』と『Not「型が等しい」かつ Not「ポインタが等しい」』の両方の命令を生成し、これらを区別するようにする。【設計メモ】識別子を [ScopedObject](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Instructions/SmtDeclarationGroup.cs#L53) として扱うと良さげ？
 * .NET のオブジェクトを取得する際は、ローカル変数も含めて [ConstInterp する](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Services/FindingInterestingInputsService.cs#L75)。んで、『型とポインタが同じ→同じオブジェクトを参照』ってルールでデコードする（引数と同じオブジェクトを参照してるローカル変数を探し、それを引数とする）。
+  * そうすると、今回の結果は、1: `null`、2: `new Hoge() { m_a = 1 }`、3, 4: `new object()` とかにデコードできる。
 
-
-_2016/07/27 工事中_
