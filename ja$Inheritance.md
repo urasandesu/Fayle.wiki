@@ -41,11 +41,11 @@ node [fontsize = 16];
 }
 ```
 
-[こんな感じ](http://rise4fun.com/Z3/8OGH)で：
+[こんな感じ](http://rise4fun.com/Z3/oWHl)で：
 ```lisp
-(declare-datatypes () ((Type (Type (pointerType Int)))))
-(declare-datatypes () ((Object (Object (pointerObject Int) (typeObject Type)))))
-(declare-datatypes () ((Hoge (Hoge (pointerHoge Int) (typeHoge Type) (m_a Int)))))
+(declare-datatypes () ((Type nullType (Type (pointerType Int) (typeType Type)))))
+(declare-datatypes () ((Object nullObject (Object (pointerObject Int) (typeObject Type)))))
+(declare-datatypes () ((Hoge nullHoge (Hoge (pointerHoge Int) (typeHoge Type) (m_a Int)))))
 
 (push)
 (echo "1:")
@@ -55,11 +55,13 @@ node [fontsize = 16];
 (declare-const loc_0 Hoge)
 (declare-const temp3 Hoge)
 (assert (= temp1 arg_0))
+(assert (not (= temp1 nullObject)))
+(assert (not (= (typeObject temp1) nullType)))
 (assert (= (typeHoge temp2) (typeObject temp1)))
 (assert (= (pointerHoge temp2) (pointerObject temp1)))
 (assert (= loc_0 temp2))
 (assert (= temp3 loc_0))
-(assert (= (pointerHoge temp3) 0))
+(assert (= temp3 nullHoge))
 (check-sat)
 (get-model)
 (pop)
@@ -72,11 +74,13 @@ node [fontsize = 16];
 (declare-const loc_0 Hoge)
 (declare-const temp3 Hoge)
 (assert (= temp1 arg_0))
+(assert (not (= temp1 nullObject)))
+(assert (not (= (typeObject temp1) nullType)))
 (assert (= (typeHoge temp2) (typeObject temp1)))
 (assert (= (pointerHoge temp2) (pointerObject temp1)))
 (assert (= loc_0 temp2))
 (assert (= temp3 loc_0))
-(assert (not (= (pointerHoge temp3) 0)))
+(assert (not (= temp3 nullHoge)))
 (check-sat)
 (get-model)
 (pop)
@@ -93,7 +97,7 @@ node [fontsize = 16];
 (assert (not (= (pointerHoge temp2) (pointerObject temp1))))
 (assert (= loc_0 temp2))
 (assert (= temp3 loc_0))
-(assert (= (pointerHoge temp3) 0))
+(assert (= temp3 nullHoge))
 (check-sat)
 (get-model)
 (pop)
@@ -110,7 +114,7 @@ node [fontsize = 16];
 (assert (not (= (pointerHoge temp2) (pointerObject temp1))))
 (assert (= loc_0 temp2))
 (assert (= temp3 loc_0))
-(assert (not (= (pointerHoge temp3) 0)))
+(assert (not (= temp3 nullHoge)))
 (check-sat)
 (get-model)
 (pop)
@@ -122,67 +126,66 @@ node [fontsize = 16];
 ; sat
 ; (model 
 ;   (define-fun arg_0 () Object
-;     (Object 0 (Type 2)))
+;     (Object 0 (Type 1 nullType)))
 ;   (define-fun temp2 () Hoge
-;     (Hoge 0 (Type 2) 1))
+;     nullHoge)
 ;   (define-fun temp1 () Object
-;     (Object 0 (Type 2)))
+;     (Object 0 (Type 1 nullType)))
 ;   (define-fun loc_0 () Hoge
-;     (Hoge 0 (Type 2) 1))
+;     nullHoge)
 ;   (define-fun temp3 () Hoge
-;     (Hoge 0 (Type 2) 1))
+;     nullHoge)
 ; )
 ; 2:
 ; sat
 ; (model 
 ;   (define-fun arg_0 () Object
-;     (Object 2 (Type 3)))
+;     (Object 0 (Type 2 nullType)))
 ;   (define-fun temp2 () Hoge
-;     (Hoge 2 (Type 3) 1))
+;     (Hoge 0 (Type 2 nullType) 1))
 ;   (define-fun temp1 () Object
-;     (Object 2 (Type 3)))
+;     (Object 0 (Type 2 nullType)))
 ;   (define-fun loc_0 () Hoge
-;     (Hoge 2 (Type 3) 1))
+;     (Hoge 0 (Type 2 nullType) 1))
 ;   (define-fun temp3 () Hoge
-;     (Hoge 2 (Type 3) 1))
+;     (Hoge 0 (Type 2 nullType) 1))
 ; )
 ; 3:
 ; sat
 ; (model 
 ;   (define-fun arg_0 () Object
-;     (Object 4 (Type 3)))
+;     nullObject)
 ;   (define-fun temp2 () Hoge
-;     (Hoge 0 (Type 1) 2))
+;     nullHoge)
 ;   (define-fun temp1 () Object
-;     (Object 4 (Type 3)))
+;     nullObject)
 ;   (define-fun loc_0 () Hoge
-;     (Hoge 0 (Type 1) 2))
+;     nullHoge)
 ;   (define-fun temp3 () Hoge
-;     (Hoge 0 (Type 1) 2))
+;     nullHoge)
 ; )
 ; 4:
 ; sat
 ; (model 
 ;   (define-fun arg_0 () Object
-;     (Object 5 (Type 4)))
+;     nullObject)
 ;   (define-fun temp2 () Hoge
-;     (Hoge 2 (Type 1) 3))
+;     (Hoge 2 nullType 3))
 ;   (define-fun temp1 () Object
-;     (Object 5 (Type 4)))
+;     nullObject)
 ;   (define-fun loc_0 () Hoge
-;     (Hoge 2 (Type 1) 3))
+;     (Hoge 2 nullType 3))
 ;   (define-fun temp3 () Hoge
-;     (Hoge 2 (Type 1) 3))
+;     (Hoge 2 nullType 3))
 ; )
 ```
 
 ポイントは、
 * 型を表す Datatypes を追加（`Type`）
 * 引数や変数を表す Datatypes に、この `Type` の値を持つ関数を追加（`typeObject` とか `typeHoge` とか）
-* ポインタを表す `Int` の値を持つ関数を追加（`pointerObject` とか `pointerHoge` とか）。ポインタが 0 になることで `null` を表す。今まで使ってた `null` は煩雑になるので廃止。
-* `as` は『「型が等しい」かつ「ポインタが等しい」』って制約にエンコード。
+* `as` は『「型が等しい」かつ「ポインタが等しい」』（`null` にはならないように！）って制約にエンコード。
 * 加えて、`as` は [Predecessors](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Blocks/SmtBlock.cs#L62) として辿ることができる通常命令として扱う。
 * さらに、『「型が等しい」かつ「ポインタが等しい」』と『Not「型が等しい」かつ Not「ポインタが等しい」』の両方の命令を生成し、これらを区別するようにする。【設計メモ】識別子を [ScopedObject](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Instructions/SmtDeclarationGroup.cs#L53) として扱うと良さげ？
 * .NET のオブジェクトを取得する際は、ローカル変数も含めて [ConstInterp する](https://github.com/urasandesu/Fayle/blob/ja_spike-01/Urasandesu.Fayle/Domains/Services/FindingInterestingInputsService.cs#L75)。んで、『型とポインタが同じ→同じオブジェクトを参照』ってルールでデコードする（引数と同じオブジェクトを参照してるローカル変数を探し、それを引数とする）。
-  * そうすると、今回の結果は、1: `null`、2: `new Hoge() { m_a = 1 }`、3, 4: `new object()` とかにデコードできる。
+  * そうすると、今回の結果は、1: `new object()`、2: `new Hoge() { m_a = 1 }`、3, 4: `null` とかにデコードできる。
 
