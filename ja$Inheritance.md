@@ -1,5 +1,5 @@
-# 継承とかどうやって表現するの？ってテスト
-ちなみに、[Pex は諦めてる問題](http://pexforfun.com/default.aspx?language=CSharp&code=zwAtjkEOgyAQRfec4utKz2BcNunSpAdokFKlQTAwoLXx7hV0MzOZ9_fPD16ZAY_vJzk1jM2h10pAaO49OmcHxyf8GHABT5yOFq16oQvbpmVl_48UhFhnHRC5w2gHiRYR3ON_zE0m6o0qk6KFCVrXeQvQ6OwCIxfcViFnUtZUZRIWZZ0ud3aUM1Iyu%2f5ciZQhTE9_6vY%2f)・・・orz
+# 継承が絡む式、どう制約として表現するの？ってテスト
+代表的なのは `as` 演算とか。ちなみに、[Pex は諦めてる問題](http://pexforfun.com/default.aspx?language=CSharp&code=zwAtjkEOgyAQRfec4utKz2BcNunSpAdokFKlQTAwoLXx7hV0MzOZ9_fPD16ZAY_vJzk1jM2h10pAaO49OmcHxyf8GHABT5yOFq16oQvbpmVl_48UhFhnHRC5w2gHiRYR3ON_zE0m6o0qk6KFCVrXeQvQ6OwCIxfcViFnUtZUZRIWZZ0ud3aUM1Iyu%2f5ciZQhTE9_6vY%2f)・・・orz
 ```cs
 using System;
 
