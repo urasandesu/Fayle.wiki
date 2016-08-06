@@ -305,16 +305,17 @@ node [fontsize = 16];
 }
 ```
 
-ポイントだけエンコード。`3 -> 4 [];`、`4 -> 5 [];` は、
+ポイントだけエンコード。`0 -> 3 [];`、`3 -> 4 [];`、`4 -> 5 [];` は、
 ```lisp
-(assert (= loc_0 temp1))
-(assert (= temp2 loc_0))
+(assert (= temp1 (MyInteger 0 0)))
+(assert (= temp2 temp1))
 (assert (= temp3 arg_0))
 ★UnknownMethod：callvirt instance void HowDoesPexWork.StateRelation3/MyInteger::Set(int32) (temp2, temp3)★
-(assert (= temp4 loc_0))
+(assert (= temp4 temp1))
 (assert (= temp5 5))
 (assert (= temp6 ★UnknownMethod：callvirt instance bool HowDoesPexWork.StateRelation3/MyInteger::IsLessThanOrEqualTo(int32) (temp4, temp5)★))
 ```
+[これまでの](https://github.com/urasandesu/Fayle/wiki/ja$Parameterized-Unit-Testing$How-Does-Pex-Work)とはちょっと方針変更。フィールドと考え方を合わせるため、ストア系の命令では制約を作らず、以降に出てくるスタック変数との紐付けだけに使うように（ここだと temp1 の取り回しがそれ。`stloc.0` してる箇所では何も制約を作らない。代わりに、以降 `ldloc.0` が出てくる箇所を最新のスタック変数（temp1）で置き換える）。
 
 `MyInteger::Set(int32)` の SSA 形式はこう：
 ```dot
@@ -336,7 +337,7 @@ node [fontsize = 16];
 ```lisp
 (assert (= temp1 arg_0))
 (assert (= temp2 arg_1))
-(assert (= this0 (MyInteger (pointer temp1) temp2)))
+(assert (= this1 (MyInteger (pointer temp1) temp2)))
 ; (ret)
 ```
 `stfld` の振る舞いを表現するために `thisX` を導入。
@@ -371,18 +372,20 @@ node [fontsize = 16];
 
 んで、`UnknownMethod` をマージ：
 ```lisp
-(assert (= loc_0 temp1))
-(assert (= temp2 loc_0))
+(assert (= temp1 (MyInteger 0 0)))
+(assert (= temp2 temp1))
 (assert (= temp3 arg_0))
 ; MyInteger::Set(int32)
 (assert (= MyInteger_Set_arg_0 temp2))
 (assert (= MyInteger_Set_arg_1 temp3))
 (assert (= MyInteger_Set_temp1 MyInteger_Set_arg_0))
 (assert (= MyInteger_Set_temp2 MyInteger_Set_arg_1))
-(assert (= MyInteger_Set_this0 (MyInteger (pointer MyInteger_Set_temp1) MyInteger_Set_temp2)))
-(assert (= temp4 MyInteger_Set_this0))
+(assert (= MyInteger_Set_this1 (MyInteger (pointer MyInteger_Set_temp1) MyInteger_Set_temp2)))
+(assert (= temp4 MyInteger_Set_this1))
 (assert (= temp5 5))
 ; MyInteger::IsLessThanOrEqualTo(int32)
+(assert (= MyInteger_IsLessThanOrEqualTo_arg_0 temp4))
+(assert (= MyInteger_IsLessThanOrEqualTo_arg_1 temp5))
 (assert (= MyInteger_IsLessThanOrEqualTo_temp1 MyInteger_IsLessThanOrEqualTo_arg_0))
 (assert (= MyInteger_IsLessThanOrEqualTo_temp2 (m_value MyInteger_IsLessThanOrEqualTo_temp1)))
 (assert (= MyInteger_IsLessThanOrEqualTo_temp3 MyInteger_IsLessThanOrEqualTo_arg_1))
@@ -394,5 +397,5 @@ node [fontsize = 16];
 
 * `UnknownMethod` をマージする際、各識別子にスコープ名を付ける。
 * 引数は単純に `assert` で接続。引数も I/F として持ってたほうが良さそう。
-* this が変化していることを表す情報が存在するのであれば、以降 this として渡されたスタック変数（この場合 temp2）の出元が現れたときに置き換える（この場合 loc_0）。
+* this が変化していることを表す情報が存在するのであれば、以降 this として渡されたスタック変数（この場合 temp2）の出元が現れたときに置き換える（この場合 temp1）。
 * 戻り値は単純に `assert` で接続。戻り値も I/F として持ってたほうが良さそう。
