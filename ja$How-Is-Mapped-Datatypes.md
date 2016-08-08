@@ -34,8 +34,24 @@
 * `<SortNameSymbol>`  
 `<TypeNameSymbol>` もしくは Z3 でサポートしている標準ソート（`Int` とか `String` とか）。
 
+例えば、
+```cs
+public class MyInteger
+{
+    int m_value;
+    // ・・・あとはメソッド・・・
+}
+```
 
-## <a name="get_szarray_datatypes_structure"> 1 次元配列
+のようなクラスがあった場合、Datatypes としては、
+```lisp
+(declare-datatypes () ((MyInteger nullMyInteger (MyInteger (pointerMyInteger Int) (typeMyInteger Type) (m_valueMyInteger Int)))))
+```
+
+が生成される。
+
+
+### <a name="get_szarray_datatypes_structure"> 1 次元配列
 基本構造は以下のように（通常型と同じ定義は省略）：
 
 ```lisp
@@ -44,11 +60,11 @@
 `Seq` だと `null` が表せれないので、`SZArray` で包む。例えば、`int[]` は `(SZArray SystemInt32)`、`string` は `(SZArray SystemString)` とかになる。
 
 
-## <a name="get_array_datatypes_structure"> 多次元配列
+### <a name="get_array_datatypes_structure"> 多次元配列
 考え中。。。
 
 
-## <a name="get_generic_datatypes_structure"> ジェネリック
+### <a name="get_generic_datatypes_structure"> ジェネリック
 考え中。。。
 
 
@@ -75,14 +91,88 @@
 ## <a name="get_latest_variable_name"> SSA 形式な変数群から最新の変数名を取得する
 大まかな流れは以下：
 
-1. SMT-LIB 標準形式に変換時、現在処理中のコンテキスト（`SmtFormContext`）にアクセスできるようにする。
-2. ストア系の命令で、現在処理中のコンテキストに、ストア対象とスタック変数を紐付けし、保存する。例えば、`stloc.0(temp1)` があったら、`temp1` と 1 つ目のローカル変数を紐づける。また、`stfld int32 HowDoesPexWork.StateRelation3/MyInteger::m_value (temp1, temp2)` があったら、`temp1` と `thisX` を紐付ける。  
-**TODO:** メソッドの外側はどうやって追跡する？
-3. ロード系の命令で、ロード対象がスタック変数に紐付けられていないかを、現在処理中のコンテキストに問い合わせる。例えば、`temp2 = ldloc.0` があったら、1 つ目のローカル変数にスタック変数が紐付けられていないかを問い合わせる。上記 2. の処理後であれば、`temp1` が紐付いているので、`(assert (= temp2 temp1))` の制約にできる。また、同じ 1 つ目のローカル変数でも、インスタンス メソッドの呼び出しにより、内部で `stfld` されていることがある。あいうえお
+1. SMT-LIB 標準形式に変換時、現在処理中のコンテキストにアクセスできるようにする。
+2. ストア系の命令で、現在処理中のコンテキストに、ストア対象とスタック変数を紐付けし、保存する。
+3. ロード系の命令で、ロード対象がスタック変数に紐付けられていないかを、現在処理中のコンテキストに問い合わせる。なお、同じ 1 つ目のローカル変数でも、現在解析中のメソッドとは別のインスタンス メソッドの呼び出しにより、内部で `stfld` されて状態が変わっていることがある。従って、検索処理は、以下の通り再帰的に紐付きを検索しなければならない： 
+  1. ローカル変数と紐付いているスタック変数を検索する。
+  2. スタック変数に紐付いているインスタンス変数を検索する。
+
+例えば、
+```
+IL_0000: temp1 = newobj instance void HowDoesPexWork.StateRelation3/MyInteger::.ctor()
+IL_0005: stloc.0(temp1)
+IL_0006: temp2 = ldloc.0
+IL_0007: temp3 = ldarg.0
+; MyInteger::Set(int32)
+IL_0008: callvirt instance void HowDoesPexWork.StateRelation3/MyInteger::Set(int32) (temp2, temp3)
+IL_0008: IL_0000: temp1 = ldarg.0
+IL_0008: IL_0001: temp2 = ldarg.1
+IL_0008: IL_0002: stfld int32 HowDoesPexWork.StateRelation3/MyInteger::m_value (temp1, temp2)
+IL_0008: IL_0007: ret
+IL_000d: temp4 = ldloc.0
+```
+
+があった場合、
+
+1. `IL_0005: stloc.0(temp1)` で、ローカル変数 0 と `temp1` を紐付け。
+2. `IL_0006: temp2 = ldloc.0` でローカル変数 0 に紐付いているスタック変数を検索→`temp1` が見つかる。さらに `temp1` に紐付いているインスタンス変数を検索→なし。従って、これは `IL_0006: temp2 = temp1` と同義。
+3. `IL_0008: IL_0002: stfld int32 HowDoesPexWork.StateRelation3/MyInteger::m_value (temp1, temp2)` で、`temp1` と `this1` を紐付け。
+4. `IL_0008: callvirt instance void HowDoesPexWork.StateRelation3/MyInteger::Set(int32) (temp2, temp3)` は別メソッド呼び出しなので、この制約を取り込む際に引数を紐付け（現在のメソッドの `temp2` と別メソッドの引数 0）。
+5. `IL_000d: temp4 = ldloc.0` で、ローカル変数 0 に紐付いているスタック変数を検索→`temp1` が見つかる。さらに `temp1` に紐付いているインスタンス変数を検索→現在のメソッドの `temp2` →別メソッドの引数 0→別メソッドの `temp1`→別メソッドの `this1` が見つかる。従って、これは `IL_000d: temp4 = 別メソッドの this1` と同義。
+
+と計算が進むため、制約は、
+
+```lisp
+(assert (= temp1 (MyInteger 0 0)))
+(assert (= temp2 temp1))
+(assert (= temp3 arg_0))
+; MyInteger::Set(int32)
+(assert (= MyInteger_Set_arg_0 temp2))
+(assert (= MyInteger_Set_arg_1 temp3))
+(assert (= MyInteger_Set_temp1 MyInteger_Set_arg_0))
+(assert (= MyInteger_Set_temp2 MyInteger_Set_arg_1))
+(assert (= MyInteger_Set_this1 (MyInteger (pointer MyInteger_Set_temp1) MyInteger_Set_temp2)))
+(assert (= temp4 MyInteger_Set_this1))
+```
+
+となる（※完全版は[こちら](https://github.com/urasandesu/Fayle/wiki/ja$Parameterized-Unit-Testing$State-Relation#staterelation-3)を参照）。
 
 
 
 ## <a name="get_instance_pointer"> インスタンスからポインタを取得する
-あいうえお
+[上記](#get_datatypes_structure)の `<PointerAccessorSentence>` で定義したポインタへのアクセッサを使って表現する。
 
-_2016/08/07 工事中_
+例えば、
+```cs
+public static void Foo(MyList l1, MyList l2)
+{
+    if (l1 == l2)
+        throw new Exception("reference comparison!");
+}
+```
+
+のような参照の比較であれば、IL 上、
+```
+IL_0001: temp1 = ldarg.0
+IL_0002: temp2 = ldarg.1
+IL_0003: temp3 = ceq(temp1, temp2)
+IL_0005: temp4 = ldc.i4.0
+IL_0006: temp5 = ceq(temp3, temp4)
+IL_0008: stloc.0(temp5)
+IL_0009: temp6 = ldloc.0
+IL_000a: brtrue.s IL_0017 (temp6)
+```
+
+となるため、
+```lisp
+(assert (= temp1 arg_0))
+(assert (= temp2 arg_1))
+(assert (= temp3 (= (pointerMyList temp1) (pointerMyList temp2))))
+(assert (= temp4 false))
+(assert (= temp5 (= temp3 temp4)))
+(assert (= temp6 temp5))
+(assert temp6)
+```
+
+のように制約が書ける。
+
