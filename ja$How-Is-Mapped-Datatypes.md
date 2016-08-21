@@ -16,14 +16,14 @@
 基本構造は以下のように：
 
 ```lisp
-<TypeDefinitionSentence>    ::= (declare-datatypes () ((<TypeSortSentence> <NullConstructorSentence> <ConstructorSentence>)))
-<TypeSortSentence>          ::= <TypeNameSymbol>
-<NullConstructorSentence>   ::= null<TypeNameSymbol>
-<ConstructorSentence>       ::= (<TypeNameSymbol> <PointerAccessorSentence> <TypeAccessorSentence> <AccessorSentence>*)
-<PointerAccessorSentence>   ::= (pointer<TypeNameSymbol> Int)
-<TypeAccessorSentence>      ::= (type<TypeNameSymbol> Type)
-<AccessorSentence>          ::= (<FieldNameSymbol><TypeNameSymbol> <SortSentence>)
-<SortSentence>              ::= <SortNameSymbol> | (<SortNameSymbol> <SortNameSymbol>*)
+<DatatypesSentence>         ::= <TypeDefinitionSentence> | <SZArraySentence> | <TypeSentence>
+<TypeDefinitionSentence>    ::= (declare-datatypes () ((<TypeNameSymbol> <NullConstructorSymbol> <ConstructorSymbol>)))
+<NullConstructorSymbol>     ::= null<TypeNameSymbol>
+<ConstructorSymbol>         ::= (<TypeNameSymbol> <PointerAccessorSymbol> <TypeAccessorSymbol> <AccessorSymbol>*)
+<PointerAccessorSymbol>     ::= (pointer<TypeNameSymbol> Int)
+<TypeAccessorSymbol>        ::= (type<TypeNameSymbol> Type)
+<AccessorSymbol>            ::= (<FieldNameSymbol><TypeNameSymbol> <SortSymbol>)
+<SortSymbol>                ::= <SortNameSymbol> | (<SortNameSymbol> <SortNameSymbol>*)
 ```
 * `Type`  
 後述の「[型から型を表す Datatypes を取得する](#get_datatypes_type)」を参照。
@@ -140,7 +140,7 @@ IL_000d: temp4 = ldloc.0
 
 
 ## <a name="get_instance_pointer"> インスタンスからポインタを取得する
-[上記](#get_datatypes_structure)の `<PointerAccessorSentence>` で定義したポインタへのアクセッサを使って表現する。
+[上記](#get_datatypes_structure)の `<PointerAccessorSymbol>` で定義したポインタへのアクセッサを使って表現する。
 
 例えば、
 ```cs
