@@ -16,7 +16,8 @@
 基本構造は以下のように：
 
 ```lisp
-<DatatypesSentence>         ::= <TypeDefinitionSentence> | <SZArraySentence> | <TypeSentence>
+; 宣言
+<DatatypesSentence>         ::= <TypeDefinitionSentence> | <TSZArraySentence> | <TypeSentence>
 <TypeDefinitionSentence>    ::= (declare-datatypes () ((<TypeNameSymbol> <NullConstructorSymbol> <ConstructorSymbol>)))
 <NullConstructorSymbol>     ::= null<TypeNameSymbol>
 <ConstructorSymbol>         ::= (<TypeNameSymbol> <PointerAccessorSymbol> <TypeAccessorSymbol> <AccessorSymbol>*)
@@ -24,6 +25,42 @@
 <TypeAccessorSymbol>        ::= (type<TypeNameSymbol> Type)
 <AccessorSymbol>            ::= (<FieldNameSymbol><TypeNameSymbol> <SortSymbol>)
 <SortSymbol>                ::= <SortNameSymbol> | (<SortNameSymbol> <SortNameSymbol>*)
+
+; null
+<NullConstruction>          ::= <NullConstructorSymbol>
+
+; null の制約
+<Assertion>                 ::= (assert (= a <NullConstruction>))
+
+; 新しいインスタンス
+<Construction>              ::= (<TypeNameSymbol> <PointerConstruction> <TypeConstruction> <AccessorConstruction>*)
+<PointerConstruction>       ::= <PointerSequence>
+<AccessorConstruction>      ::= <SortConstruction>
+
+; 新しいインスタンスの制約
+<Assertion>                 ::= (assert (= a <Construction>))
+
+; ポインタの実行
+<PointerInvocation>         ::= (pointer<TypeNameSymbol> a)
+
+; ポインタの実行の制約
+<Assertion>                 ::= (assert (= b <PointerInvocation>))
+
+; 型の実行
+<TypeInvocation>            ::= (type<TypeNameSymbol> a)
+
+; 型の実行の制約
+<Assertion>                 ::= (assert (= b <TypeInvocation>))
+
+; アクセッサの実行
+<AccessorInvocation>        ::= (<FieldNameSymbol><TypeNameSymbol> a)
+
+; アクセッサの実行の制約
+<Assertion>                 ::= (assert (= b <AccessorInvocation>))
+
+; ソート
+<Sort>                      ::= <SortSymbol>
+
 ```
 * `Type`  
 後述の「[型から型を表す Datatypes を取得する](#get_datatypes_type)」を参照。
@@ -36,16 +73,28 @@
 
 例えば、
 ```cs
+// クラス
 public class MyInteger
 {
     int m_value;
     // ・・・あとはメソッド・・・
 }
+
+// 処理
+var a = new MyInteger();
+a.m_value = 42;
+var b = a.m_value;
 ```
 
-のようなクラスがあった場合、Datatypes としては、
+のようなクラス・処理があった場合、Datatypes・制約は、
 ```lisp
+; クラス
 (declare-datatypes () ((MyInteger nullMyInteger (MyInteger (pointerMyInteger Int) (typeMyInteger Type) (m_valueMyInteger Int)))))
+
+; 処理
+(assert (= a (MyInteger 0 (Type 0) 0)))
+(assert (= temp1 (MyInteger (pointerMyInteger a) (typeMyInteger a) 42)))
+(assert (= b (m_valueMyInteger temp1)))
 ```
 
 が生成される。
@@ -55,9 +104,29 @@ public class MyInteger
 基本構造は以下のように（通常型と同じ定義は省略）：
 
 ```lisp
-<SZArraySentence>           ::= (declare-datatypes (T) ((SZArray nullSZArray (SZArray (pointerSZArray Int) (typeSZArray Type) (valueSZArray (Seq T))))))
+; 宣言
+<TSZArraySentence>          ::= <SZArraySentence>
+<SZArraySentence>           ::= (declare-datatypes (T) ((<TypeNameSymbol> <NullConstructorSymbol> <ConstructorSymbol>)))
+<ConstructorSymbol>         ::= (<TypeNameSymbol> <PointerAccessorSymbol> <TypeAccessorSymbol> <AccessorSymbol>)
+<AccessorSymbol>            ::= (value<TypeNameSymbol> <SortSymbol>)
+<SortSymbol>                ::= <SortNameSymbol> | (<SortNameSymbol> <SortNameSymbol>*)
+
+; 新しいインスタンス
+<Construction>              ::= (<TypeNameSymbol> <PointerConstruction> <TypeConstruction> <AccessorConstruction>)
+<PointerConstruction>       ::= <PointerSequence>
+<AccessorConstruction>      ::= <SortConstruction>
+
+; アクセッサの実行
+<AccessorInvocation>        ::= (value<TypeNameSymbol> a)
+
+; アクセッサの実行の制約
+<Assertion>                 ::= (assert (= b <AccessorInvocation>))
+
 ```
-`Seq` だと `null` が表せれないので、`SZArray` で包む。例えば、`int[]` は `(SZArray SystemInt32)`、`string` は `(SZArray SystemString)` とかになる。
+* `<TypeNameSymbol>`  
+`SZArray` 固定。
+
+`Seq` だと `null` が表せれないので、`SZArray` で包むイメージ。例えば、`int[]` は `(SZArray SystemInt32)`、`string` は `(SZArray SystemString)` とかになる。
 
 
 ### <a name="get_array_datatypes_structure"> 多次元配列
