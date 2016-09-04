@@ -2,6 +2,12 @@
 [この辺](http://sdl.ist.osaka-u.ac.jp/pman/pman3.cgi?MODE=list;MENU=simple;FROM=year;SEARCH=;LOGIC=and;SORT=y_t_descend;PTYPE=all;LANG=ja)の論文を参考に（サンプル コードはビルドできないので、観点をいただく感じで）。必要な処理は以下の通りらしい：
 
 1. [型から型の構造を表す Datatypes を取得する](#get_datatypes_structure)
+  1. [宣言](#datatypes_declaration)
+  2. [null](#null_construction)
+  3. [新しいインスタンス](#construction)
+  4. [ポインタの実行](#pointer_invocation)
+  5. [型の実行](#type_invocation)
+  6. [アクセッサの実行](#accessor_invocation)
 2. [型から型を表す Datatypes を取得する](#get_datatypes_type)
 3. [SSA 形式な変数名を生成する](#make_variable_name)
 4. [SSA 形式な変数群から最新の変数名を取得する](#get_latest_variable_name)
@@ -13,18 +19,24 @@
 基本構造は以下のように：
 
 
-### 宣言
+### <a name="datatypes_declaration"> 宣言
 ```lisp
-<DatatypesSentence>             ::= <ObjectTypeSentence> | <ValueTypeSentence> | <TypeSpecSentence> | <SmtLibSentence>
+<DatatypesSentence>             ::= <ClassTypeSentence> | <ValueTypeSentence> | <SZArraySentence> | <GenericInstSentence> | <ArraySentence>
 <DatatypesSentence.str>         ::= (declare-datatypes <GenericParametersSymbol.str> ((<TypeNameSymbol.str> <NullConstructorSymbol.str> <ConstructorSymbol.str>)))
 
-<TypeSpecSentence>              ::= <ArraySentence>
-<TypeSpecSentence.str>          ::= <DatatypesSentence.str>
+<ClassTypeSentence>             ::= <ClassTypeSentence> | <SmtLibObjectSentence>
+
+<SmtLibObjectSentence>          ::= <SeqSentence> | <StringSentence>
+
+<ValueTypeSentence>             ::= <ValueTypeSentence> | <SmtLibValueSentence>
+
+<SmtLibValueSentence>           ::= <IntSentence> | <RealSentence> | <BoolSentence>
+
+<SZArraySentence>               ::= <SZArraySentence>
+<SZArraySentence.str>           ::= <SeqSentence.str>
                                     (define-sort <TypeNameSymbol.str> <GenericParametersSymbol.str> (<TypeNameSymbol.str> <SortNameSymbol.str>))
                                     ; 2 番目の <TypeNameSymbol.str> は、<DatatypesSentence.str> 側のもの。
                                     ; <SortNameSymbol> は、<DatatypesSentence.str> が <GenericParametersSymbol> として持ってるやつ。
-
-<SmtLibSentence>                ::= <IntSentence> | <RealSentence> | <BoolSentence> | <SeqSentence> | <StringSentence>
 
 <GenericParametersSymbol>       ::= <GenericParametersSymbol>
 <GenericParametersSymbol.str>   ::= (<SortNameSymbol.str>*)
@@ -38,8 +50,11 @@
 <ArrayTypeNameSymbol>           ::= <ArrayTypeNameSymbol>
 <ArrayTypeNameSymbol.str>       ::= ArrayType   ; <SeqSentence>（T[]）の時に利用。T[]（TypeSpec）と Array（TypeDef）とを区別するため。
 
-<NullConstructorSymbol>         ::= <NullConstructorSymbol>
+<NullConstructorSymbol>         ::= <NullConstructorSymbol> | <NonNullConstructorSymbol>
 <NullConstructorSymbol.str>     ::= null<TypeNameSymbol.str>
+
+<NonNullConstructorSymbol>      ::= <NonNullConstructorSymbol>
+<NonNullConstructorSymbol.str>  ::= ; ブランク
 
 <ConstructorSymbol>             ::= <ConstructorSymbol>
 <ConstructorSymbol.str>         ::= (<TypeNameSymbol.str> <PointerAccessorSymbol.str> <TypeAccessorSymbol.str> <AccessorSymbol.str>*)
@@ -91,11 +106,12 @@
 * `Type` って？  
 後述の「[型から型を表す Datatypes を取得する](#get_datatypes_type)」を参照。
 * `<ValueTypeSentence>` にも null コンストラクタ必要？  
-これがないと、その型自身をメンバーに持つようなコンポジットな型が定義できないので（Z3 の仕様）。
+これがないと、その型自身をメンバーに持つようなコンポジットな型が定義できないので（Z3 の仕様）。ただし、SMT-LIB 標準型を表す `<SmtLibValueSentence>` はコンポジットな構造になることはあり得ず、制約の簡易化のため null コンストラクタを生成しない。
 * `<TypeDefinitionNameSymbol.str>` の生成方法  
-型を一意に識別する名前。[Prig で生成してる識別子生成ロジック](https://github.com/urasandesu/Prig/wiki/Cheat-Sheet#-prig-typeprig-type-introducer)が使えそう。例えば、`int` は `SystemInt32`、`string` は `SystemString` とかになる。
+型を一意に識別する名前。[Prig で生成してる識別子生成ロジック](https://github.com/urasandesu/Prig/wiki/Cheat-Sheet#-prig-typeprig-type-introducer)が使えそう。例えば、`int` は `Int32`、`int[]` は `Int32Array` とかになる。
 * `<AccessorSymbol>` の `<SortSymbol>` ってなんの型を指すの？  
-フィールドであれば、そのフィールドの型。`<SmtLibSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。* SMT-LIB 標準型と名前が被ってる場合？
+フィールドであれば、そのフィールドの型。`<SmtLibObjectSentence>`, `<SmtLibValueSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibObjectSentence>`, `<SmtLibValueSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
+* SMT-LIB 標準型と名前が被ってる場合？  
 随時、プレフィックスとして `N` を付ける。`string` だったら `NString`。`Array` だったら `NArray` みたいな感じで。
 
 
@@ -110,10 +126,17 @@
 // 標準型の配列 int[]
 ・・・
 
-// カスタム クラス MyInteger
-public class MyInteger
+// カスタム構造体 MyInteger
+public struct MyInteger
 {
     int m_value;
+    // ・・・あとはメソッド・・・
+}
+
+// カスタム クラス MyData
+public class MyData
+{
+    int m_data;
     // ・・・あとはメソッド・・・
 }
 
@@ -122,39 +145,42 @@ public class MyInteger
 を Datatypes に変換した場合、
 ```lisp
 ; 標準型 string
+; 依存する型として <TypeSentence> を持つ、<SmtLibObjectSentence> として表される（以下、基本的に、依存する型として <TypeSentence> は持つため省略）。
 (declare-datatypes () ((NString nullNString (NString (pointerNString Int) (typeNString Type) (valueNString String)))))
 
 ; 標準型 int
-(declare-datatypes () ((Int32 nullInt32 (Int32 (pointerInt32 Int) (typeInt32 Type) (valueInt32 Int)))))
+; <SmtLibValueSentence> として表される。上記 NOTE の通り、null コンストラクタを持たないことがポイント。
+(declare-datatypes () ((Int32 (Int32 (pointerInt32 Int) (typeInt32 Type) (valueInt32 Int)))))
 
 ; 標準型の配列 int[]
+; <SZArraySentence> として表される。
 (declare-datatypes (T) ((ArrayType nullArrayType (ArrayType (pointerArrayType Int) (typeArrayType Type) (valueArrayType (Seq T))))))
 (define-sort Int32Array () (ArrayType Int32))
 
-; カスタム クラス MyInteger
+; カスタム構造体 MyInteger
+; <ValueTypeSentence> として表される。
 (declare-datatypes () ((MyInteger nullMyInteger (MyInteger (pointerMyInteger Int32) (typeMyInteger Type) (m_valueMyInteger Int32)))))
+
+; カスタム クラス MyData
+; <ClassTypeSentence> として表される。
+(declare-datatypes () ((MyData nullMyData (MyData (pointerMyData Int32) (typeMyData Type) (m_valueMyData Int32)))))
 
 ```
 
 が生成される。
 
 
-### null
+### <a name="null_construction"> null
 ```lisp
 <NullConstruction.str>          ::= <NullConstructorSymbol.str>
-
 ; ValueTypeSentence の場合
 <NullConstruction.str>          ::= <Construction.str>  ; 全て初期値で
-
 ; IntSentence の場合
 <NullConstruction.str>          ::= 0
-
 ; RealSentence の場合
 <NullConstruction.str>          ::= 0.0
-
 ; BoolSentence の場合
 <NullConstruction.str>          ::= false
-
 ; SeqSentence の場合
 <NullConstruction.str>          ::= (as seq.empty (Seq <SortNameSymbol.str>*))  ; <SortNameSymbol> は、<GenericParametersSymbol> として持ってるやつ。
 
@@ -172,30 +198,28 @@ null を使った制約の例：
 (assert (= ii nullArrayType))   ; 配列になると値型じゃなくなるよ！っていうのと、
                                 ; TypeSpec なので定義側の <TypeNameSymbol.str> を使うよ！ってのに注意。
 
-; カスタム クラス MyInteger
+; カスタム構造体 MyInteger
 (assert (= mi nullMyInteger))
+
+; カスタム クラス MyData
+(assert (= md nullMyData))
 
 ```
 
 
-### 新しいインスタンス
+### <a name="construction"> 新しいインスタンス
 ```lisp
 <Construction.str>              ::= (<TypeNameSymbol.str> <PointerConstruction.str> <TypeConstruction.str> <AccessorConstruction.str>*)
 <PointerConstruction.str>       ::= ; 現在の処理で対象のオブジェクトを一意にするシーケンス。
 <AccessorConstruction.str>      ::= ; 各 <AccessorSymbol> の型の <Construction.str>。
-
 ; IntSentence の場合
 <AccessorConstruction.str>      ::= N   ; N は任意の整数値。
-
 ; RealSentence の場合
 <AccessorConstruction.str>      ::= R   ; R は任意の実数値。
-
 ; BoolSentence の場合
 <AccessorConstruction.str>      ::= B   ; B は false or true。
-
 ; SeqSentence の場合
 <AccessorConstruction.str>      ::= (as seq.empty (Seq <SortNameSymbol.str>*))
-
 ; StringSentence の場合
 <AccessorConstruction.str>      ::= S   ; S は任意の文字列。
 
@@ -212,13 +236,16 @@ null を使った制約の例：
 ; 標準型の配列 int[]
 (assert (= ii (ArrayType 0 (Type 2) (as seq.empty (Seq Int32)))))   ; TypeSpec なので（以下略）
 
-; カスタム クラス MyInteger
-(assert (= mi nullMyInteger))
+; カスタム構造体 MyInteger
+(assert (= mi (MyInteger 0 (Type 3) (Int32 1 (Type 1) 42))))
+
+; カスタム クラス MyData
+(assert (= md (MyData 0 (Type 4) (Int32 2 (Type 1) 42))))
 
 ```
 
 
-### ポインタの実行
+### <a name="pointer_invocation"> ポインタの実行
 ```lisp
 <PointerInvocation.str>         ::= (pointer<TypeNameSymbol> a)
 
@@ -231,15 +258,18 @@ null を使った制約の例：
   (=> (not (or (= s1 nullNString) (= s2 nullNString))) (= (pointerNString s1) (pointerNString s2)))))
 
 ; 標準型 int
-(assert (and (not (or (= i1 nullInt32) (= i2 nullInt32))) (= (pointerInt32 i1) (pointerInt32 i2))))
+(assert (and (= (pointerInt32 i1) (pointerInt32 i2))))
 
 ; 標準型の配列 int[]
 (assert (or (and (= ii1 nullArrayType) (= ii2 nullArrayType)) 
   (=> (not (or (= ii1 nullArrayType) (= ii2 nullArrayType))) (= (pointerArrayType ii1) (pointerArrayType ii2)))))  ; TypeSpec なので（以下略）
 
-; カスタム クラス MyInteger
-(assert (or (and (= mi1 nullMyInteger) (= mi2 nullMyInteger)) 
-  (=> (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) (= (pointerMyInteger mi1) (pointerMyInteger mi2)))))
+; カスタム構造体 MyInteger
+(assert (and (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) (= (pointerMyInteger mi1) (pointerMyInteger mi2))))
+
+; カスタム クラス MyData
+(assert (or (and (= md1 nullMyData) (= md2 nullMyData)) 
+  (=> (not (or (= md1 nullMyData) (= md2 nullMyData))) (= (pointerMyData md1) (pointerMyData md2)))))
 
 ```
 **NOTE**: 
@@ -247,7 +277,7 @@ null を使った制約の例：
 参照型は両方 null になっても等しいものとして判定できるため、制約にその条件も足しておく。
 
 
-### 型の実行
+### <a name="type_invocation"> 型の実行
 ```lisp
 <TypeInvocation.str>            ::= (type<TypeNameSymbol> a)
 
@@ -261,18 +291,21 @@ null を使った制約の例：
     (and (not (or (= (typeNString s1) nullType) (= (typeNString s2) nullType))) (= (typeNString s1) (typeNString s2))))))
 
 ; 標準型 int
-(assert (and (not (or (= i1 nullInt32) (= i2 nullInt32))) 
-  (not (or (= (typeInt32 i1) nullType) (= (typeInt32 i2) nullType))) (= (typeInt32 i1) (typeInt32 i2))))
+(assert (and (not (or (= (typeInt32 i1) nullType) (= (typeInt32 i2) nullType))) (= (typeInt32 i1) (typeInt32 i2))))
 
 ; 標準型の配列 int[]
 (assert (or (and (= ii1 nullArrayType) (= ii2 nullArrayType)) 
   (=> (not (or (= ii1 nullArrayType) (= ii2 nullArrayType)))
     (and (not (or (= (typeArrayType ii1) nullType) (= (typeArrayType ii2) nullType))) (= (typeArrayType ii1) (typeArrayType ii2))))))   ; TypeSpec なので（以下略）
 
-; カスタム クラス MyInteger
-(assert (or (and (= mi1 nullMyInteger) (= mi2 nullMyInteger)) 
-  (=> (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger)))
-    (and (not (or (= (typeMyInteger mi1) nullType) (= (typeMyInteger mi2) nullType))) (= (typeMyInteger mi1) (typeMyInteger mi2))))))
+; カスタム構造体 MyInteger
+(assert (and (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) 
+  (not (or (= (typeMyInteger mi1) nullType) (= (typeMyInteger mi2) nullType))) (= (typeMyInteger mi1) (typeMyInteger mi2))))
+
+; カスタム クラス MyData
+(assert (or (and (= md1 nullMyData) (= md2 nullMyData)) 
+  (=> (not (or (= md1 nullMyData) (= md2 nullMyData)))
+    (and (not (or (= (typeMyData md1) nullType) (= (typeMyData md2) nullType))) (= (typeMyData md1) (typeMyData md2))))))
 
 ```
 **NOTE**: 
@@ -280,7 +313,7 @@ null を使った制約の例：
 型を実行して制約をかける場合は、型が null にならないよう制約をかけることを忘れずに（参照型であっても、型が null になることはありえないため、ここはかっちり制約をかけてしまって OK）。
 
 
-### アクセッサの実行
+### <a name="accessor_invocation"> アクセッサの実行
 ```lisp
 <AccessorInvocation.str>        ::= (<AccessorNameSymbol.str><TypeNameSymbol.str> a)
 
@@ -292,13 +325,16 @@ null を使った制約の例：
 (assert (=> (not (= s nullNString)) (= (valueNString s) "hoge")))
 
 ; 標準型 int
-(assert (and (not (= i nullInt32)) (= (valueInt32 i) 42)))
+(assert (= (valueInt32 i) 42))
 
 ; 標準型の配列 int[]
 (assert (=> (not (= ii nullArrayType)) (= (valueArrayType ii) (seq.unit 42)))) ; TypeSpec なので（以下略）
 
-; カスタム クラス MyInteger
-(assert (=> (not (= mi nullMyInteger)) (= (m_valueMyInteger mi) 42)))
+; カスタム構造体 MyInteger
+(assert (and (not (= mi nullMyInteger)) (= (valueMyInteger mi) 42)))
+
+; カスタム クラス MyData
+(assert (=> (not (= md nullMyData)) (= (m_valueMyData md) 42)))
 
 ```
 **NOTE**: 
