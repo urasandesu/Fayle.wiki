@@ -21,12 +21,12 @@
 
 ### <a name="datatypes_declaration"> 宣言
 ```lisp
-<DatatypesSentence>             ::= <ClassTypeSentence> | <ValueTypeSentence> | <SZArraySentence> | <GenericInstSentence> | <ArraySentence>
+<DatatypesSentence>             ::= <ClassSentence> | <ValueTypeSentence> | <SZArraySentence> | <GenericInstSentence> | <ArraySentence>
 <DatatypesSentence.str>         ::= (declare-datatypes <GenericParametersSymbol.str> ((<TypeNameSymbol.str> <NullConstructorSymbol.str> <ConstructorSymbol.str>)))
 
-<ClassTypeSentence>             ::= <ClassTypeSentence> | <SmtLibObjectSentence>
+<ClassSentence>                 ::= <ClassSentence> | <SmtLibClassSentence>
 
-<SmtLibObjectSentence>          ::= <SeqSentence> | <StringSentence>
+<SmtLibClassSentence>           ::= <SeqSentence> | <StringSentence>
 
 <ValueTypeSentence>             ::= <ValueTypeSentence> | <SmtLibValueSentence>
 
@@ -110,7 +110,7 @@
 * `<TypeDefinitionNameSymbol.str>` の生成方法  
 型を一意に識別する名前。[Prig で生成してる識別子生成ロジック](https://github.com/urasandesu/Prig/wiki/Cheat-Sheet#-prig-typeprig-type-introducer)が使えそう。例えば、`int` は `Int32`、`int[]` は `Int32Array` とかになる。
 * `<AccessorSymbol>` の `<SortSymbol>` ってなんの型を指すの？  
-フィールドであれば、そのフィールドの型。`<SmtLibObjectSentence>`, `<SmtLibValueSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibObjectSentence>`, `<SmtLibValueSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
+フィールドであれば、そのフィールドの型。`<SmtLibClassSentence>`, `<SmtLibValueSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibClassSentence>`, `<SmtLibValueSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
 * SMT-LIB 標準型と名前が被ってる場合？  
 随時、プレフィックスとして `N` を付ける。`string` だったら `NString`。`Array` だったら `NArray` みたいな感じで。
 
@@ -145,7 +145,7 @@ public class MyData
 を Datatypes に変換した場合、
 ```lisp
 ; 標準型 string
-; 依存する型として <TypeSentence> を持つ、<SmtLibObjectSentence> として表される（以下、基本的に、依存する型として <TypeSentence> は持つため省略）。
+; 依存する型として <TypeSentence> を持つ、<SmtLibClassSentence> として表される（以下、基本的に、依存する型として <TypeSentence> は持つため省略）。
 (declare-datatypes () ((NString nullNString (NString (pointerNString Int) (typeNString Type) (valueNString String)))))
 
 ; 標準型 int
@@ -162,7 +162,7 @@ public class MyData
 (declare-datatypes () ((MyInteger nullMyInteger (MyInteger (pointerMyInteger Int32) (typeMyInteger Type) (m_valueMyInteger Int32)))))
 
 ; カスタム クラス MyData
-; <ClassTypeSentence> として表される。
+; <ClassSentence> として表される。
 (declare-datatypes () ((MyData nullMyData (MyData (pointerMyData Int32) (typeMyData Type) (m_valueMyData Int32)))))
 
 ```
