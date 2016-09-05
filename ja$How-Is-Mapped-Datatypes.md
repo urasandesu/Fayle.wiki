@@ -21,7 +21,7 @@
 
 ### <a name="datatypes_declaration"> 宣言
 ```lisp
-<DatatypesSentence>             ::= <ClassSentence> | <ValueTypeSentence> | <SZArraySentence> | <GenericInstSentence> | <ArraySentence>
+<DatatypesSentence>             ::= <ClassSentence> | <ValueTypeSentence> | <SZArraySentence> | <GenericInstSentence> | <ArraySentence> | <TypeSentence>
 <DatatypesSentence.str>         ::= (declare-datatypes <GenericParametersSymbol.str> ((<TypeNameSymbol.str> <NullConstructorSymbol.str> <ConstructorSymbol.str>)))
 
 <ClassSentence>                 ::= <ClassSentence> | <SmtLibClassSentence>
@@ -41,7 +41,7 @@
 <GenericParametersSymbol>       ::= <GenericParametersSymbol>
 <GenericParametersSymbol.str>   ::= (<SortNameSymbol.str>*)
 
-<TypeNameSymbol>                ::= <TypeDefinitionNameSymbol> | <ArrayTypeNameSymbol>
+<TypeNameSymbol>                ::= <TypeDefinitionNameSymbol> | <ArrayTypeNameSymbol> | <TypeTypeNameSymbol>
 <TypeNameSymbol.str>            ::= ; 実際の型に依存。
 
 <TypeDefinitionNameSymbol>      ::= <TypeDefinitionNameSymbol>
@@ -49,6 +49,9 @@
 
 <ArrayTypeNameSymbol>           ::= <ArrayTypeNameSymbol>
 <ArrayTypeNameSymbol.str>       ::= ArrayType   ; <SeqSentence>（T[]）の時に利用。T[]（TypeSpec）と Array（TypeDef）とを区別するため。
+
+<TypeTypeNameSymbol>            ::= <TypeTypeNameSymbol>
+<TypeTypeNameSymbol.str>        ::= Type        ; <TypeSentence> の時に利用。System.Type と区別。
 
 <NullConstructorSymbol>         ::= <NullConstructorSymbol> | <NonNullConstructorSymbol>
 <NullConstructorSymbol.str>     ::= null<TypeNameSymbol.str>
@@ -100,6 +103,9 @@
 
 <StringSymbol>                  ::= <StringSymbol>
 <StringSymbol.str>              ::= String
+
+<TypeSymbol>                    ::= <TypeSymbol>
+<TypeSymbol.str>                ::= Type
 
 ```
 **NOTE**: 
@@ -345,9 +351,8 @@ null を使った制約の例：
 
 ## <a name="get_datatypes_type"> 型から型を表す Datatypes を取得する
 基本構造は以下のように：
-
 ```lisp
-<TypeSentence>              ::= (declare-datatypes () ((Type nullType (Type (pointerType Int) (typeType Type)))))
+(declare-datatypes () ((Type nullType (Type (pointerType Int) (typeType Type)))))
 ```
 `as` 演算が出てくる時に利用する。詳細は[継承が絡む式、どう制約として表現するの？ってテスト](https://github.com/urasandesu/Fayle/wiki/ja$Inheritance#%E7%B6%99%E6%89%BF%E3%81%8C%E7%B5%A1%E3%82%80%E5%BC%8F%E3%81%A9%E3%81%86%E5%88%B6%E7%B4%84%E3%81%A8%E3%81%97%E3%81%A6%E8%A1%A8%E7%8F%BE%E3%81%99%E3%82%8B%E3%81%AE%E3%81%A3%E3%81%A6%E3%83%86%E3%82%B9%E3%83%88)を参照。
 
