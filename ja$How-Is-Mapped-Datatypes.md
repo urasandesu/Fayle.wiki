@@ -160,6 +160,7 @@ public class MyData
 
 ; 標準型の配列 int[]
 ; <SZArraySentence> として表される。
+(declare-datatypes () ((Int32 (Int32 (pointerInt32 Int) (typeInt32 Type) (valueInt32 Int)))))
 (declare-datatypes (T) ((ArrayType nullArrayType (ArrayType (pointerArrayType Int) (typeArrayType Type) (valueArrayType (Seq T))))))
 (define-sort Int32Array () (ArrayType Int32))
 
