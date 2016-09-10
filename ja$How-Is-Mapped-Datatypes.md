@@ -35,8 +35,8 @@
 <SZArraySentence>               ::= <SZArraySentence>
 <SZArraySentence.str>           ::= <SeqSentence.str>
                                     (define-sort <TypeNameSymbol.str> <GenericParametersSymbol.str> (<TypeNameSymbol.str> <SortNameSymbol.str>))
-                                    ; 2 番目の <TypeNameSymbol.str> は、<DatatypesSentence.str> 側のもの。
-                                    ; <SortNameSymbol> は、<DatatypesSentence.str> が <GenericParametersSymbol> として持ってるやつ。
+                                    ; 2 番目の <TypeNameSymbol.str> は、<SeqSentence> 側のもの。
+                                    ; <SortNameSymbol> は、要素の型のもの。
 
 <GenericParametersSymbol>       ::= <GenericParametersSymbol>
 <GenericParametersSymbol.str>   ::= (<SortNameSymbol.str>*)
