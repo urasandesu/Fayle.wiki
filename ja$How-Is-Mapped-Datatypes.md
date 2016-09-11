@@ -21,14 +21,16 @@
 
 ### <a name="datatypes_declaration"> 宣言
 ```lisp
-<DatatypesSentence>             ::= <ClassSentence> | <ValueTypeSentence> | <SZArraySentence> | <GenericInstSentence> | <ArraySentence> | <TypeSentence>
+<DatatypesSentence>             ::= <TypeDefinitionSentence> | <TypeSpecificationSentence> | <SmtLibSentence> | <TypeSentence>
 <DatatypesSentence.str>         ::= (declare-datatypes <GenericParametersSymbol.str> ((<TypeNameSymbol.str> <NullConstructorSymbol.str> <ConstructorSymbol.str>)))
 
-<ClassSentence>                 ::= <ClassSentence> | <SmtLibClassSentence>
+<TypeDefinitionSentence>        ::= <ClassSentence> | <ValueTypeSentence>
+
+<TypeSpecificationSentence>     ::= <SZArraySentence> | <GenericInstSentence> | <ArraySentence>
+
+<SmtLibSentence>                ::= <SmtLibClassSentence> | <SmtLibValueSentence>
 
 <SmtLibClassSentence>           ::= <SeqSentence> | <StringSentence>
-
-<ValueTypeSentence>             ::= <ValueTypeSentence> | <SmtLibValueSentence>
 
 <SmtLibValueSentence>           ::= <IntSentence> | <RealSentence> | <BoolSentence>
 
@@ -116,7 +118,7 @@
 * `<TypeDefinitionNameSymbol.str>` の生成方法  
 型を一意に識別する名前。[Prig で生成してる識別子生成ロジック](https://github.com/urasandesu/Prig/wiki/Cheat-Sheet#-prig-typeprig-type-introducer)が使えそう。例えば、`int` は `Int32`、`int[]` は `Int32Array` とかになる。
 * `<AccessorSymbol>` の `<SortSymbol>` ってなんの型を指すの？  
-フィールドであれば、そのフィールドの型。`<SmtLibClassSentence>`, `<SmtLibValueSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibClassSentence>`, `<SmtLibValueSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
+フィールドであれば、そのフィールドの型。`<SmtLibSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
 * SMT-LIB 標準型と名前が被ってる場合？  
 随時、プレフィックスとして `N` を付ける。`string` だったら `NString`。`Array` だったら `NArray` みたいな感じで。
 
