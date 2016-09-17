@@ -141,10 +141,10 @@ public struct MyInteger
     // ・・・あとはメソッド・・・
 }
 
-// カスタム クラス MyData
-public class MyData
+// カスタム クラス MyString
+public class MyString
 {
-    int m_data;
+    string m_data;
     // ・・・あとはメソッド・・・
 }
 
@@ -170,9 +170,9 @@ public class MyData
 ; <ValueTypeSentence> として表される。
 (declare-datatypes () ((MyInteger nullMyInteger (MyInteger (pointerMyInteger Int32) (typeMyInteger Type) (m_valueMyInteger Int32)))))
 
-; カスタム クラス MyData
+; カスタム クラス MyString
 ; <ClassSentence> として表される。
-(declare-datatypes () ((MyData nullMyData (MyData (pointerMyData Int32) (typeMyData Type) (m_valueMyData Int32)))))
+(declare-datatypes () ((MyString nullMyString (MyString (pointerMyString Int32) (typeMyString Type) (m_valueMyString NString)))))
 
 ```
 
@@ -210,8 +210,8 @@ null を使った制約の例：
 ; カスタム構造体 MyInteger
 (assert (= mi nullMyInteger))
 
-; カスタム クラス MyData
-(assert (= md nullMyData))
+; カスタム クラス MyString
+(assert (= ms nullMyString))
 
 ```
 
@@ -248,8 +248,8 @@ null を使った制約の例：
 ; カスタム構造体 MyInteger
 (assert (= mi (MyInteger 0 (Type 3) (Int32 1 (Type 1) 42))))
 
-; カスタム クラス MyData
-(assert (= md (MyData 0 (Type 4) (Int32 2 (Type 1) 42))))
+; カスタム クラス MyString
+(assert (= ms (MyString 0 (Type 4) (Int32 2 (Type 1) "hoge"))))
 
 ```
 
@@ -276,9 +276,9 @@ null を使った制約の例：
 ; カスタム構造体 MyInteger
 (assert (and (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) (= (pointerMyInteger mi1) (pointerMyInteger mi2))))
 
-; カスタム クラス MyData
-(assert (or (and (= md1 nullMyData) (= md2 nullMyData)) 
-  (=> (not (or (= md1 nullMyData) (= md2 nullMyData))) (= (pointerMyData md1) (pointerMyData md2)))))
+; カスタム クラス MyString
+(assert (or (and (= ms1 nullMyString) (= ms2 nullMyString)) 
+  (=> (not (or (= ms1 nullMyString) (= ms2 nullMyString))) (= (pointerMyString ms1) (pointerMyString ms2)))))
 
 ```
 **NOTE**: 
@@ -311,10 +311,10 @@ null を使った制約の例：
 (assert (and (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) 
   (not (or (= (typeMyInteger mi1) nullType) (= (typeMyInteger mi2) nullType))) (= (typeMyInteger mi1) (typeMyInteger mi2))))
 
-; カスタム クラス MyData
-(assert (or (and (= md1 nullMyData) (= md2 nullMyData)) 
-  (=> (not (or (= md1 nullMyData) (= md2 nullMyData)))
-    (and (not (or (= (typeMyData md1) nullType) (= (typeMyData md2) nullType))) (= (typeMyData md1) (typeMyData md2))))))
+; カスタム クラス MyString
+(assert (or (and (= ms1 nullMyString) (= ms2 nullMyString)) 
+  (=> (not (or (= ms1 nullMyString) (= ms2 nullMyString)))
+    (and (not (or (= (typeMyString ms1) nullType) (= (typeMyString ms2) nullType))) (= (typeMyString ms1) (typeMyString ms2))))))
 
 ```
 **NOTE**: 
@@ -342,8 +342,8 @@ null を使った制約の例：
 ; カスタム構造体 MyInteger
 (assert (and (not (= mi nullMyInteger)) (= (valueMyInteger mi) 42)))
 
-; カスタム クラス MyData
-(assert (=> (not (= md nullMyData)) (= (m_valueMyData md) 42)))
+; カスタム クラス MyString
+(assert (=> (not (= ms nullMyString)) (= (m_valueMyString ms) "hoge")))
 
 ```
 **NOTE**: 
