@@ -296,25 +296,21 @@ null を使った制約の例：
 ```lisp
 ; 標準型 string
 (assert (or (and (= s1 nullNString) (= s2 nullNString)) 
-  (=> (not (or (= s1 nullNString) (= s2 nullNString)))
-    (and (not (or (= (typeNString s1) nullType) (= (typeNString s2) nullType))) (= (typeNString s1) (typeNString s2))))))
+  (=> (not (or (= s1 nullNString) (= s2 nullNString))) (= (typeNString s1) (typeNString s2)))))
 
 ; 標準型 int
-(assert (and (not (or (= (typeInt32 i1) nullType) (= (typeInt32 i2) nullType))) (= (typeInt32 i1) (typeInt32 i2))))
+(assert (= (typeInt32 i1) (typeInt32 i2)))
 
 ; 標準型の配列 int[]
 (assert (or (and (= ii1 nullArrayType) (= ii2 nullArrayType)) 
-  (=> (not (or (= ii1 nullArrayType) (= ii2 nullArrayType)))
-    (and (not (or (= (typeArrayType ii1) nullType) (= (typeArrayType ii2) nullType))) (= (typeArrayType ii1) (typeArrayType ii2))))))   ; TypeSpec なので（以下略）
+  (=> (not (or (= ii1 nullArrayType) (= ii2 nullArrayType))) (= (typeArrayType ii1) (typeArrayType ii2)))))   ; TypeSpec なので（以下略）
 
 ; カスタム構造体 MyInteger
-(assert (and (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) 
-  (not (or (= (typeMyInteger mi1) nullType) (= (typeMyInteger mi2) nullType))) (= (typeMyInteger mi1) (typeMyInteger mi2))))
+(assert (and (not (or (= mi1 nullMyInteger) (= mi2 nullMyInteger))) (= (typeMyInteger mi1) (typeMyInteger mi2))))
 
 ; カスタム クラス MyString
 (assert (or (and (= ms1 nullMyString) (= ms2 nullMyString)) 
-  (=> (not (or (= ms1 nullMyString) (= ms2 nullMyString)))
-    (and (not (or (= (typeMyString ms1) nullType) (= (typeMyString ms2) nullType))) (= (typeMyString ms1) (typeMyString ms2))))))
+  (=> (not (or (= ms1 nullMyString) (= ms2 nullMyString))) (= (typeMyString ms1) (typeMyString ms2)))))
 
 ```
 **NOTE**: 
@@ -355,7 +351,7 @@ null を使った制約の例：
 ## <a name="get_datatypes_type"> 型から型を表す Datatypes を取得する
 基本構造は以下のように：
 ```lisp
-(declare-datatypes () ((Type nullType (Type (pointerType Int) (typeType Type)))))
+(declare-datatypes () ((Type (Type (pointerType Int)))))
 ```
 `as` 演算が出てくる時に利用する。詳細は[継承が絡む式、どう制約として表現するの？ってテスト](https://github.com/urasandesu/Fayle/wiki/ja$Inheritance#%E7%B6%99%E6%89%BF%E3%81%8C%E7%B5%A1%E3%82%80%E5%BC%8F%E3%81%A9%E3%81%86%E5%88%B6%E7%B4%84%E3%81%A8%E3%81%97%E3%81%A6%E8%A1%A8%E7%8F%BE%E3%81%99%E3%82%8B%E3%81%AE%E3%81%A3%E3%81%A6%E3%83%86%E3%82%B9%E3%83%88)を参照。
 
