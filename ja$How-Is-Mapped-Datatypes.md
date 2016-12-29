@@ -20,37 +20,164 @@
 
 
 ### <a name="datatypes_declaration"> 宣言
+#### DatatypesSentence
 ```lisp
-<DatatypesSentence>             ::= <TypeDefinitionSentence> | <TypeSpecificationSentence> | <SmtLibSentence> | <TypeSentence>
+<DatatypesSentence>             ::= <DotNetTypeSentence> | <EmptySentence> | <SmtLibTypeSentence> | <TypeSentence>
 <DatatypesSentence.str>         ::= (declare-datatypes <GenericParametersSymbol.str> ((<TypeNameSymbol.str> <NullConstructorSymbol.str> <ConstructorSymbol.str>)))
 
-<TypeDefinitionSentence>        ::= <ClassSentence> | <ValueTypeSentence>
+```
 
-<TypeSpecificationSentence>     ::= <SZArraySentence> | <GenericInstSentence> | <ArraySentence>
+#### DotNetTypeSentence
+```lisp
+<DotNetTypeSentence>            ::= <BooleanSentence> | <CharSentence> | <ByteSentence> | <SByteSentence> | <Int16Sentence> | <UInt16Sentence> | 
+                                    <Int32Sentence> | <UInt32Sentence> | <Int64Sentence> | <UInt64Sentence> | <SingleSentence> | <DoubleSentence> | 
+                                    <IntPtrSentence> | <UIntPtrSentence> | <TypeDefinitionSentence> | <TypeSpecificationSentence> | <NStringSentence> | <ObjectSentence>
+<DotNetTypeSentence.str>        ::= ; 各タイプの内容を参照
 
-<SmtLibSentence>                ::= <SmtLibClassSentence> | <SmtLibValueSentence>
+```
 
-<SmtLibClassSentence>           ::= <SeqSentence> | <StringSentence>
+#### EmptySentence
+```lisp
+<EmptySentence>                 ::= <EmptySentence>
+<EmptySentence.str>             ::= ; ブランク。
 
-<SmtLibValueSentence>           ::= <IntSentence> | <RealSentence> | <BoolSentence>
+```
 
+#### SmtLibTypeSentence
+```lisp
+<SmtLibTypeSentence>            ::= <BoolSentence> | <IntSentence> | <RealSentence> | <StringSentence> | <SeqSentence>
+<SmtLibTypeSentence.str>        ::= ; 全てブランク（SMT-LIB 標準のソートを表すため、改めて Datatypes を宣言する必要がない）。
+
+```
+
+#### TypeSentence
+```lisp
+<TypeSentence>                  ::= <TypeSentence>
+<TypeSentence.str>              ::= ; 下記「型から型を表す Datatypes を取得する」を参照。
+
+```
+
+#### プリミティブな .NET 型（TypeDefinitionSentence/TypeSpecificationSentence 以外の DotNetTypeSentence）
+本来は `(declare-datatypes <GenericParametersSymbol.str> ((<TypeNameSymbol.str> <NullConstructorSymbol.str> <ConstructorSymbol.str>)))` で与えられるが、これらの型の SMT-LIB 標準形式文字列は一意に定まるため、以下はその具体的な値を記載。
+```lisp
+<BooleanSentence>               ::= <BooleanSentence>
+<BooleanSentence.str>           ::= (declare-datatypes () ((Boolean (Boolean (pointerBoolean Int) (typeBoolean Type) (valueBoolean Bool)))))
+
+<CharSentence>                  ::= <CharSentence>
+<CharSentence.str>              ::= (declare-datatypes () ((Char (Char (pointerChar Int) (typeChar Type) (valueChar Int)))))
+                                    ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<ByteSentence>                  ::= <ByteSentence>
+<ByteSentence.str>              ::= (declare-datatypes () ((Byte (Byte (pointerByte Int) (typeByte Type) (valueByte Int)))))
+                                    ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<SByteSentence>                 ::= <SByteSentence>
+<SByteSentence.str>             ::= (declare-datatypes () ((SByte (SByte (pointerSByte Int) (typeSByte Type) (valueSByte Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<Int16Sentence>                 ::= <Int16Sentence>
+<Int16Sentence.str>             ::= (declare-datatypes () ((Int16 (Int16 (pointerInt16 Int) (typeInt16 Type) (valueInt16 Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<UInt16Sentence>                ::= <UInt16Sentence>
+<UInt16Sentence.str>            ::= (declare-datatypes () ((UInt16 (UInt16 (pointerUInt16 Int) (typeUInt16 Type) (valueUInt16 Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<Int32Sentence>                 ::= <Int32Sentence>
+<Int32Sentence.str>             ::= (declare-datatypes () ((Int32 (Int32 (pointerInt32 Int) (typeInt32 Type) (valueInt32 Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<UInt32Sentence>                ::= <UInt32Sentence>
+<UInt32Sentence.str>            ::= (declare-datatypes () ((UInt32 (UInt32 (pointerUInt32 Int) (typeUInt32 Type) (valueUInt32 Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<Int64Sentence>                 ::= <Int64Sentence>
+<Int64Sentence.str>             ::= (declare-datatypes () ((Int64 (Int64 (pointerInt64 Int) (typeInt64 Type) (valueInt64 Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<UInt64Sentence>                ::= <UInt64Sentence>
+<UInt64Sentence.str>            ::= (declare-datatypes () ((UInt64 (UInt64 (pointerUInt64 Int) (typeUInt64 Type) (valueUInt64 Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<SingleSentence>                ::= <SingleSentence>
+<SingleSentence.str>            ::= (declare-datatypes () ((Single (Single (pointerSingle Int) (typeSingle Type) (valueSingle Real)))))
+                                   ; Z3 の Real は数学的実数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<DoubleSentence>                ::= <DoubleSentence>
+<DoubleSentence.str>            ::= (declare-datatypes () ((Double (Double (pointerDouble Int) (typeDouble Type) (valueDouble Real)))))
+                                   ; Z3 の Real は数学的実数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<IntPtrSentence>                ::= <IntPtrSentence>
+<IntPtrSentence.str>            ::= (declare-datatypes () ((IntPtr (IntPtr (pointerIntPtr Int) (typeIntPtr Type) (valueIntPtr Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<UIntPtrSentence>               ::= <UIntPtrSentence>
+<UIntPtrSentence.str>           ::= (declare-datatypes () ((UIntPtr (UIntPtr (pointerUIntPtr Int) (typeUIntPtr Type) (valueUIntPtr Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<UIntPtrSentence>               ::= <UIntPtrSentence>
+<UIntPtrSentence.str>           ::= (declare-datatypes () ((UIntPtr (UIntPtr (pointerUIntPtr Int) (typeUIntPtr Type) (valueUIntPtr Int)))))
+                                   ; Z3 の Int は数学的整数を表すため、最終的に範囲に収まるような制約の追加が必要。
+
+<NStringSentence>               ::= <NStringSentence>
+<NStringSentence.str>           ::= (declare-datatypes () ((NString nullNString (NString (pointerNString Int) (typeNString Type) (valueNString String)))))
+
+<ObjectSentence>                ::= <ObjectSentence>
+<ObjectSentence.str>            ::= (declare-datatypes () ((Object nullObject (Object (pointerObject Int) (typeObject Type)))))
+
+```
+
+#### TypeDefinitionSentence
+```lisp
+<TypeDefinitionSentence>        ::= <ValueTypeSentence> | <ClassSentence>
+<TypeDefinitionSentence.str>    ::= ; <DatatypesSentence> と同じなため、以下省略。
+
+<ValueTypeSentence>             ::= <ValueTypeSentence>
+
+<ClassSentence>                 ::= <ClassSentence>
+
+```
+
+#### TypeSpecificationSentence
+```lisp
+<TypeSpecificationSentence>     ::= <SZArraySentence> | <GenericInstSentence>
+<TypeSpecificationSentence.str> ::= ; 各タイプの内容を参照
+
+```
+
+#### SZArraySentence
+```lisp
 <SZArraySentence>               ::= <SZArraySentence>
-<SZArraySentence.str>           ::= <SeqSentence.str>
-                                    (define-sort <TypeNameSymbol.str> <GenericParametersSymbol.str> (<TypeNameSymbol.str> <SortNameSymbol.str>))
-                                    ; 2 番目の <TypeNameSymbol.str> は、<SeqSentence> 側のもの。
-                                    ; <SortNameSymbol> は、要素の型のもの。
+<SZArraySentence.str>           ::= (declare-datatypes (T) ((ArrayType nullArrayType (ArrayType (pointerArrayType Int) (typeArrayType Type) (valueArrayType (Seq T))))))
+                                    (define-sort <TypeNameSymbol.str> <GenericParametersSymbol.str> (ArrayType <elemental TypeNameSymbol.str>))
+                                    ; "elemental TypeNameSymbol.str" は配列の要素に当たるもの。
 
+```
+
+#### GenericInstSentence
+```lisp
+<GenericInstSentence>           ::= <GenericInstSentence>
+<GenericInstSentence.str>       ::= (declare-datatypes <GenericParametersSymbol.str> ((<generic type definition TypeNameSymbol.str> <NullConstructorSymbol.str>? <ConstructorSymbol.str>)))
+                                    (define-sort <TypeNameSymbol.str> <GenericParametersSymbol.str> (<generic type definition TypeNameSymbol.str> <generic parameter TypeNameSymbol.str>))
+                                    ; ジェネリック型の定義になる型がクラスか構造体かで null を持つかどうかが決まる。
+                                    ; "generic type definition TypeNameSymbol.str" はジェネリック型の定義。
+                                    ; "generic parameter TypeNameSymbol.str" はジェネリック型のインスタンス化に必要なパラメータ。
+
+```
+
+#### 各 Symbol
+```lisp
 <GenericParametersSymbol>       ::= <GenericParametersSymbol>
 <GenericParametersSymbol.str>   ::= (<SortNameSymbol.str>*)
 
-<TypeNameSymbol>                ::= <TypeDefinitionNameSymbol> | <ArrayTypeNameSymbol> | <TypeTypeNameSymbol>
+<TypeNameSymbol>                ::= <EmptyTypeNameSymbol> | <TypeDefinitionNameSymbol> | <ArrayTypeNameSymbol> | <TypeTypeNameSymbol>
 <TypeNameSymbol.str>            ::= ; 実際の型に依存。
 
 <TypeDefinitionNameSymbol>      ::= <TypeDefinitionNameSymbol>
 <TypeDefinitionNameSymbol.str>  ::= ; 型を一意に識別する名前。下記 NOTE 参照。
 
 <ArrayTypeNameSymbol>           ::= <ArrayTypeNameSymbol>
-<ArrayTypeNameSymbol.str>       ::= ArrayType   ; <SeqSentence>（T[]）の時に利用。T[]（TypeSpec）と Array（TypeDef）とを区別するため。
+<ArrayTypeNameSymbol.str>       ::= ArrayType   ; <SZArraySentence> の時に利用。System.Array と区別。
 
 <TypeTypeNameSymbol>            ::= <TypeTypeNameSymbol>
 <TypeTypeNameSymbol.str>        ::= Type        ; <TypeSentence> の時に利用。System.Type と区別。
@@ -61,8 +188,11 @@
 <NonNullConstructorSymbol>      ::= <NonNullConstructorSymbol>
 <NonNullConstructorSymbol.str>  ::= ; ブランク
 
-<ConstructorSymbol>             ::= <ConstructorSymbol>
+<ConstructorSymbol>             ::= <ConstructorSymbol> | <NonConstructorSymbol>
 <ConstructorSymbol.str>         ::= (<TypeNameSymbol.str> <PointerAccessorSymbol.str> <TypeAccessorSymbol.str> <AccessorSymbol.str>*)
+
+<NonConstructorSymbol>          ::= <NonConstructorSymbol>
+<NonConstructorSymbol.str>      ::= ; ブランク
 
 <PointerAccessorSymbol>         ::= <PointerAccessorSymbol>
 <PointerAccessorSymbol.str>     ::= (pointer<TypeNameSymbol.str> Int)
@@ -114,11 +244,11 @@
 * `Type` って？  
 後述の「[型から型を表す Datatypes を取得する](#get_datatypes_type)」を参照。
 * `<ValueTypeSentence>` にも null コンストラクタ必要？  
-これがないと、その型自身をメンバーに持つようなコンポジットな型が定義できないので（Z3 の仕様）。ただし、SMT-LIB 標準型を表す `<SmtLibValueSentence>` はコンポジットな構造になることはあり得ず、制約の簡易化のため null コンストラクタを生成しない。
+これがないと、その型自身をメンバーに持つようなコンポジットな型が定義できないので（Z3 の仕様）。ただし、SMT-LIB 標準型を表す `<SmtLibTypeSentence>` はコンポジットな構造になることはあり得ず、制約の簡易化のため null コンストラクタを生成しない。
 * `<TypeDefinitionNameSymbol.str>` の生成方法  
 型を一意に識別する名前。[Prig で生成してる識別子生成ロジック](https://github.com/urasandesu/Prig/wiki/Cheat-Sheet#-prig-typeprig-type-introducer)が使えそう。例えば、`int` は `Int32`、`int[]` は `Int32Array` とかになる。
 * `<AccessorSymbol>` の `<SortSymbol>` ってなんの型を指すの？  
-フィールドであれば、そのフィールドの型。`<SmtLibSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
+フィールドであれば、そのフィールドの型。`<SmtLibTypeSentence>` であれば SMT-LIB 標準形式の各ソート。なお、後述の制約記述のため、`<SmtLibTypeSentence>` 以外の `<AccessorSymbol>` オブジェクトは、対象の型の `<DatatypesSentence>` 丸ごと抱えるイメージ。
 * SMT-LIB 標準型と名前が被ってる場合？  
 随時、プレフィックスとして `N` を付ける。`string` だったら `NString`。`Array` だったら `NArray` みたいな感じで。
 
