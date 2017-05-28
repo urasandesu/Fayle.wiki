@@ -35,6 +35,26 @@
 
 
 
+# GUI を実現するにあたって参考になりそうなプロジェクト
+* [Alive](https://joshvarty.wordpress.com/2015/05/11/introducing-alive/)  
+  今は MS に吸収されちゃって公開されてない・・・orz
+* [OzCode](https://oz-code.com/)  
+  デバッグ時特化。クローズド ソースだけど、魅せ方の参考にはできそう。
+* [Instant](https://github.com/ermau/Instant)  
+  "Evaluate Method" のメニュー選択でモーダル ダイアログに結果が表示される形式。OSS なのは良いけど使いづらい・・・。
+* [VSSDK-Extensibility-Samples](https://github.com/Microsoft/VSSDK-Extensibility-Samples)  
+  MS 公式の VSIX サンプル集。
+  * [Intra-Text Adornment Sample](https://github.com/Microsoft/VSSDK-Extensibility-Samples/blob/master/Intra-text_Adornment/Readme.md)  
+    エディター内に役に立つ情報表示させておくサンプル。
+  * [Typing Speed Meter Sample](https://github.com/Microsoft/VSSDK-Extensibility-Samples/blob/master/Typing_Speed_Meter/Readme.md)  
+    タイピング速度を表示するよ。ユーザーの入力をトリガーに別の UI 変化させる、って観点で使えそう。
+  * [LightBulb API Sample](https://github.com/Microsoft/VSSDK-Extensibility-Samples/blob/master/LightBulb/Readme.md)  
+    ﾋﾟｺｰﾝ!ってやつ。操作的には 1 クッション置いちゃうから、考えてる UI とは違うけど、コード上にポップアップ的にオーバーレイする参考にはなりそう。
+* [ImageComments (a Visual Studio Extension)](https://github.com/lukesdm/image-comments)  
+  ドキュメント コメント内にあるファイル パスを解析し、画像を表示してくれる VSIX。行間にオブジェクトを表示する参考に。
+
+
+
 
 
 ---
